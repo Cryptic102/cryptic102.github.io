@@ -1,4 +1,4 @@
-import { heroEngineer, carrier, sitter, builder, photographer, calm } from "./engineer.js";
+import { heroEngineer, carrier, sitter, builder, photographer, strider, calm } from "./engineer.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -16,9 +16,17 @@ themeButton.hidden = false;
 label();
 systemDark.addEventListener("change", label);
 themeButton.addEventListener("click", () => {
-  root.dataset.theme = isDark() ? "light" : "dark";
-  try { localStorage.setItem("theme", root.dataset.theme); } catch {}
-  label();
+  const flip = () => {
+    root.dataset.theme = isDark() ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+    label();
+  };
+  if (!document.startViewTransition || calm.matches) return flip();
+  const b = themeButton.getBoundingClientRect();
+  root.style.setProperty("--vx", `${b.left + b.width / 2}px`);
+  root.style.setProperty("--vy", `${b.top + b.height / 2}px`);
+  root.classList.add("flip");
+  document.startViewTransition(flip).finished.finally(() => root.classList.remove("flip"));
 });
 
 // ---------------------------------------------------------------- the engineer
@@ -37,13 +45,63 @@ const seen = (el, fn, threshold = 0.6) => {
   io.observe(el);
 };
 
+// ---------------------------------------------------------------- the menu line that follows the reader
+const track = $(".track");
+if (track) {
+  const links = $$("a", track), marks = links.map((a) => document.getElementById(a.hash.slice(1)));
+  const line = $(".trackline", track), start = $("h1");
+  track.hidden = false;
+  document.fonts.ready.then(() => {
+    const walk = strider(line);
+    let now = null, queued = false;
+    const update = () => {
+      queued = false;
+      const vh = innerHeight, max = Math.max(1, root.scrollHeight - vh), y = scrollY;
+      track.classList.toggle("on", start.getBoundingClientRect().bottom < 0);
+      const here = y + vh * (0.3 + 0.7 * Math.min(1, y / max) ** 6);
+      const seen = links.map((a, i) => [a, marks[i]]).filter(([a, m]) => m && a.offsetParent);
+      const top = seen.map(([, m]) => (m.closest("section, footer") || m).getBoundingClientRect().top + y);
+      const mid = seen.map(([a]) => a.offsetLeft + a.offsetWidth / 2);
+      let i = top.findLastIndex((t) => t <= here);
+      const last = Math.max(0, i), next = Math.min(seen.length - 1, last + 1);
+      const f = i < 0 || next === last ? 0 : Math.min(1, (here - top[last]) / Math.max(1, top[next] - top[last]));
+      if (seen.length) walk(mid[last] + (mid[next] - mid[last]) * f);
+      const a = seen[last]?.[0];
+      if (a !== now) {
+        now?.removeAttribute("aria-current");
+        a?.setAttribute("aria-current", "true");
+        now = a;
+      }
+    };
+    const ask = () => {
+      if (!queued) requestAnimationFrame(update);
+      queued = true;
+    };
+    addEventListener("scroll", ask, { passive: true });
+    addEventListener("resize", ask);
+    update();
+  });
+}
+
+// Counts from the baseline to the result while he walks.
+const counter = (stage) => {
+  const sign = $(".sign", stage), done = sign.textContent;
+  const read = (t) => t.match(/^(.*?)(-?[\d,]*\.?\d+)(.*)$/);
+  const a = read($(".base b", stage).textContent), b = read(done);
+  if (!a || !b) return () => {};
+  const from = +a[2].replaceAll(",", ""), to = +b[2].replaceAll(",", ""), places = (b[2].split(".")[1] || "").length;
+  return (k) => (sign.textContent = k >= 1 ? done : b[1] + (from + (to - from) * k).toFixed(places) + b[3]);
+};
+
 document.fonts.ready.then(() => {
   for (const stage of $$(".stage[data-a]")) {
     const c = carrier(stage), a = +stage.dataset.a, b = +stage.dataset.b;
+    const count = counter(stage);
     let arrived = calm.matches;
+    if (!arrived) count(0);
     c.show(arrived ? b : a, 0, 0, a);
-    if (!arrived) seen(stage, () => { arrived = true; c.go(b, a, a); });
-    stage.addEventListener("click", () => c.go(b, a, a));
+    if (!arrived) seen(stage, () => { arrived = true; c.go(b, a, a, count); });
+    stage.addEventListener("click", () => c.go(b, a, a, count));
     let width = stage.clientWidth;
     new ResizeObserver(() => {
       if (stage.clientWidth === width) return;
@@ -134,14 +192,14 @@ if (term) {
       print("github    ", { text: d.contact.github.replace("https://", ""), url: d.contact.github });
     }],
     resume: ["open my resume", () => print({ text: "Ishmam-Ahmed-CV.pdf", url: d.contact.resume })],
-    jump: ["make the engineer at the top jump", () => {
+    jump: ["make the engineer at the top jump and juggle", () => {
       print("Up he goes.");
       hero.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
       setTimeout(jump, 700);
     }],
     theme: ["switch between paper and blueprint", () => {
+      print(isDark() ? "Back on paper." : "Here’s the blueprint.");
       themeButton.click();
-      print(isDark() ? "You’re on the blueprint." : "Back on paper.");
     }],
     clear: ["empty the screen", () => screen.replaceChildren()],
   };
@@ -163,7 +221,12 @@ if (term) {
       print(project.short);
       print({ text: "Case study", url: project.url }, ...(project.demo ? ["  ", { text: "Live demo", url: project.demo }] : []), "  ", { text: "Code", url: project.code });
     } else print(word === "open" ? "No project has that name. Type " : `There’s no command called ${word}. Type `, [word === "open" ? "projects" : "help", "hot"], word === "open" ? " to see them all." : " to see what works.");
-    if (from.isConnected) screen.scrollTop = from.offsetTop - 12;
+    if (!from.isConnected) return;
+    screen.scrollTop = from.offsetTop - 12;
+    if (calm.matches) return;
+    const lines = [...screen.children].slice([...screen.children].indexOf(from) + 1); // the answer prints line by line
+    const gap = Math.min(80, 900 / Math.max(1, lines.length));
+    lines.forEach((p, i) => p.animate({ opacity: [0, 0, 1] }, { duration: gap * (i + 1), easing: "steps(1,end)" }));
   };
   $(".prompt", term).addEventListener("submit", (e) => {
     e.preventDefault();
@@ -183,22 +246,37 @@ if (term) {
   term.addEventListener("click", (e) => {
     if (!e.target.closest("a") && !String(getSelection())) field.focus({ preventScroll: true });
   });
-  run("test");
+  // The first command types itself when the terminal comes into view.
+  if (calm.matches) run("test");
+  else seen(term, async () => {
+    for (const n of [1, 2, 3, 4]) {
+      if (past.length || document.activeElement === field) break;
+      field.value = "test".slice(0, n);
+      await new Promise((done) => setTimeout(done, 130));
+    }
+    if (past.length || (document.activeElement === field && field.value !== "test")) return;
+    run("test");
+    field.value = "";
+  }, 0.5);
 }
 
 // ---------------------------------------------------------------- project filter
 const filters = $(".filters");
-const choose = (b) => {
+const choose = (b, first) => {
   if (!b) return;
   for (const x of $$("button", filters)) x.setAttribute("aria-pressed", String(x === b));
-  for (const li of $$(".all > li")) li.hidden = b.dataset.filter !== "All" && li.dataset.cat !== b.dataset.filter;
+  const cards = $$(".all > li");
+  const show = () => cards.forEach((li) => (li.hidden = b.dataset.filter !== "All" && li.dataset.cat !== b.dataset.filter));
+  if (!document.startViewTransition || calm.matches || first) return show();
+  cards.forEach((li, i) => (li.style.viewTransitionName = `card-${i}`)); // the cards glide to their new places
+  document.startViewTransition(show).finished.finally(() => cards.forEach((li) => (li.style.viewTransitionName = "")));
 };
 filters?.addEventListener("click", (e) => choose(e.target.closest("button")));
 // A link such as /#software opens the page with that filter on.
 const fromAddress = () => {
   const b = filters && $$("button", filters).find((x) => `#${x.dataset.filter.toLowerCase()}` === location.hash);
   if (!b || b.dataset.filter === "All") return;
-  choose(b);
+  choose(b, true);
   $("#all").scrollIntoView();
 };
 fromAddress();
@@ -289,6 +367,28 @@ if (input) {
     };
     worker.postMessage({ type: "init", base: new URL(`${BASE}model/`, location.href).href });
   };
+  // The example types itself once: each Bangla word appears when its English letters are in.
+  if (!calm.matches) {
+    const text = input.value, bangla = out.textContent.split(" ");
+    let live = true;
+    const finish = () => {
+      if (!live) return;
+      live = false;
+      input.value = text;
+      out.textContent = bangla.join(" ");
+    };
+    input.addEventListener("focus", finish, { once: true });
+    seen(input, async () => {
+      if (!live) return;
+      for (let n = 0; live && n <= text.length; n++) {
+        input.value = text.slice(0, n);
+        const words = n === text.length ? bangla.length : text.slice(0, n).split(" ").length - 1;
+        out.textContent = bangla.slice(0, words).join(" ") || "\u00a0";
+        await new Promise((done) => setTimeout(done, 55));
+      }
+      finish();
+    }, 1);
+  }
   input.addEventListener("input", () => {
     out.classList.add("wait");
     start();

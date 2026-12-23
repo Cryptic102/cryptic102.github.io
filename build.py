@@ -132,7 +132,7 @@ def markdown(text):
             m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", block)
             if m:
                 fig += 1
-                figures.append(f'<figure>{img(m[2], "")}<figcaption><b>Fig. {fig}</b> {inline(m[1])}.</figcaption></figure>')
+                figures.append(f'<figure>{img(m[2], "")}<figcaption><b>Fig. {fig}</b> {inline(m[1].rstrip("."))}.</figcaption></figure>')
             elif re.match(r"\d+\. ", block):
                 items = re.split(r"\n?^\d+\. ", block, flags=re.M)[1:]
                 out.append("<ol>" + "".join(f"<li>{inline(x.strip())}</li>" for x in items) + "</ol>")
@@ -172,11 +172,6 @@ def sheets(projects):
     return [None] + [p for p in projects if study_url(p)]
 
 
-def balloon(p, projects):
-    s = sheets(projects)
-    return f'<span class="balloon">{s.index(p) + 1}</span>' if p in s else ""
-
-
 def title_block(profile, projects, p=None):
     """The box in the corner of an engineering drawing."""
     s = sheets(projects)
@@ -189,8 +184,12 @@ def title_block(profile, projects, p=None):
     return '<dl class="titleblock">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in cells) + "</dl>"
 
 
-SHEET = ('<div class="sheet" aria-hidden="true"><div class="cols">' + "".join(f"<i>{n}</i>" for n in range(1, 9))
-         + '</div><div class="zones">' + "".join(f"<i>{c}</i>" for c in "ABCDEFGHJKLMNPQRSTUVWXYZ") + "</div></div>")
+def track(stops):
+    """The menu that follows the reader. The engineer walks along it."""
+    items = "".join(f'<li{" class=more" if len(x) > 2 else ""}><a href="#{x[0]}">{esc(x[1])}</a></li>' for x in stops)
+    wide = sum(len(x) > 2 for x in stops)
+    return f'''<nav class="track" aria-label="On this page" hidden><div class="wrap"><div class="trackline"><div class="rule"></div><ol style="--n:{len(stops)};--m:{len(stops) - wide}">{items}</ol></div></div></nav>
+'''
 
 
 def head(profile, title, description, path, og, extra=""):
@@ -226,7 +225,6 @@ def head(profile, title, description, path, og, extra=""):
 {extra}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
-{SHEET}
 '''
 
 
@@ -359,7 +357,7 @@ def home(profile, skills, projects):
     rows = []
     for p in featured:
         target = study_url(p) or p.get("demo") or p["code"]
-        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "", sizes="(max-width: 900px) 92vw, 540px")}{balloon(p, projects)}</a>' if p.get("image") else ""
+        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "", sizes="(max-width: 900px) 92vw, 540px")}</a>' if p.get("image") else ""
         rows.append(f'''<article class="feature">
 {shot}
 <div>
@@ -381,7 +379,7 @@ def home(profile, skills, projects):
         picture = img(thumb, "") if thumb else f'<span class="noimg">{esc(p["name"])}</span>'
         target = study_url(p) or p.get("demo") or p["code"]
         listing.append(f'''<li data-cat="{esc(p["category"])}" id="p-{p["id"]}">
-<a class="thumb" href="{esc(target)}" tabindex="-1" aria-hidden="true">{picture}{balloon(p, projects)}</a>
+<a class="thumb" href="{esc(target)}" tabindex="-1" aria-hidden="true">{picture}</a>
 <div>
 <h3>{title}</h3>
 <p class="soft">{esc(p["short"])}</p>
@@ -417,10 +415,10 @@ def home(profile, skills, projects):
 <p class="soft status" id="likhi-status" role="status">It says: I want to work with you.</p>
 </section>'''
 
-    return head(profile, profile["seoTitle"], profile["seoDescription"], "/", "home", ld) + nav(profile, True) + f'''<main id="main">
+    return head(profile, profile["seoTitle"], profile["seoDescription"], "/", "home", ld) + nav(profile, True) + track([("about", "About"), ("projects", "Projects"), ("how", "How I build", 1), ("all", f"All {len(projects)}", 1), ("skills", "Skills"), ("experience", "Experience"), ("contact", "Contact")]) + f'''<main id="main">
 <section class="hero wrap">
 <h1 class="onrule">{esc(first)} <span class="br"></span>{esc(last)}</h1>
-<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer holding a laptop. Press to make him jump." hidden></button><span class="dimension" aria-hidden="true"><i>not to scale</i></span></div>
+<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer holding a laptop. Press to make him jump and juggle." hidden></button></div>
 <p class="bangla" lang="bn">{esc(profile["nameBangla"])}</p>
 <div class="intro">
 <p class="say">{esc(profile["headline"])}</p>
@@ -495,16 +493,22 @@ def study(profile, p, projects):
     result = ""
     if p.get("results"):
         rows = "".join(plot(r, names, small=True) for r in p["results"])
-        result = f'''<section class="result"><div class="part"><h2>Result</h2>
+        result = f'''<section class="result" id="result"><div class="part"><h2>Result</h2>
 <p class="key soft"><span><i class="k-ring"></i>{esc(names[0])}</span><span><i class="k-dot"></i>{esc(names[1])}</span><span>Further right is better.</span></p></div>
 <div class="rows">{rows}</div></section>'''
     widget = scorecard_widget() if p.get("widget") == "scorecard" else ""
     placed = False
+    stops = []
     for title, body, figures in markdown(text):
         if title.lower().startswith("what i learned") and not placed:
+            if result:
+                stops.append(("result", "Result"))
             parts.append(result + widget)
             placed = True
-        parts.append(f'<section class="part"><h2>{esc(title)}</h2><div class="prose">{body}</div></section>{figures}')
+        slug = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-")
+        if slug not in [x[0] for x in stops]:
+            stops.append((slug, title))
+        parts.append(f'<section class="part" id="{slug}"><h2>{esc(title)}</h2><div class="prose">{body}</div></section>{figures}')
     if not placed:
         parts.append(result + widget)
     studies = [q for q in projects if study_url(q)]
@@ -516,8 +520,8 @@ def study(profile, p, projects):
     more = f'<p class="next">Next case study: <a href="{study_url(nxt)}">{esc(nxt["name"])}</a></p>' if nxt is not p else ""
     tools = f'<p class="soft tools">Built with {esc(", ".join(p["tools"]))}.</p>' if p.get("tools") else ""
     shot = (f'<figure class="wide">{img(p["image"], "", lazy=False, sizes="(max-width: 1360px) 92vw, 1200px")}'
-            f'<figcaption><b>Fig. 1</b> {esc(p.get("imageAlt", p["name"]))}.</figcaption></figure>') if p.get("image") else ""
-    return head(profile, f'{p["name"]}, a project by {profile["name"]}', summary, study_url(p), p["id"]) + nav(profile, False) + f'''<main id="main" class="wrap study">
+            f'<figcaption><b>Fig. 1</b> {esc(p.get("imageAlt", p["name"]).rstrip("."))}.</figcaption></figure>') if p.get("image") else ""
+    return head(profile, f'{p["name"]}, a project by {profile["name"]}', summary, study_url(p), p["id"]) + nav(profile, False) + track(stops + [("contact", "Contact")]) + f'''<main id="main" class="wrap study">
 <h1 class="onrule{longname}">{esc(p["name"])}</h1>
 <div class="rule"></div>
 {bangla}

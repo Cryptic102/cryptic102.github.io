@@ -130,9 +130,11 @@ Add the filter to the address: <https://ishmam0ahmed.github.io/#software> for so
 
 All in `data/profile.json`. New award: edit the `Awards` text.
 
-### The drawing sheet
+### Sheets, paper and blueprint
 
 Every page is a numbered sheet with a title block at the bottom. The numbers, the "Revised" date and the "Next sheet" link fill themselves in, in the order of `data/projects.json`. Dark mode is the blueprint.
+
+The menu that follows the reader is built from the page: on a case study, its stops are the `## headings` of the file.
 
 ### Change the engineer's colours
 
@@ -184,9 +186,10 @@ Open <http://localhost:8000>. The live Bangla typing box works only on the real 
 | `assets/files/` | The Data Scientist / AI-ML resume as a PDF, without the CGPA |
 | `assets/thumbs/` | Small picture for each project in "Everything I've built" |
 | `assets/images/`, `assets/og/` | Pictures (`-800` is the smaller copy for phones); `og` holds the previews shown on Facebook and LinkedIn |
-| `assets/css/style.css` | Colours, type, sheet frame and layout, for paper (light) and blueprint (dark) |
-| `assets/js/engineer.js` | The drawn engineer and his movements |
-| `assets/js/site.js` | Theme button, build line, terminal, filters, skills, Likhi box, scorecard |
+| `assets/profile/` | The four moving drawings that your GitHub profile page shows. Keep their names |
+| `assets/css/style.css` | Colours, type and layout, for paper (light) and blueprint (dark) |
+| `assets/js/engineer.js` | The drawn engineer and everything he does: landing, jumping, juggling, walking |
+| `assets/js/site.js` | Theme button, walking menu, build line, terminal, filters, skills, Likhi box, scorecard |
 | `assets/fonts/` | Anek Latin and Anek Bangla, with their open licence |
 | `build.py` | Turns all of this into web pages |
 | `.github/workflows/deploy.yml` | Tells GitHub to build and publish after each change |

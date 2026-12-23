@@ -108,36 +108,72 @@ export class Engineer {
     this.svg = svg;
     const g = (this.root = el("g", {}, svg));
     const limb = (c, w) => el("path", { fill: "none", stroke: c, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" }, g);
-    this.legL = limb("var(--suit2)", 16);
-    this.legR = limb("var(--suit)", 16);
-    this.shoeL = el("path", { d: "M-8 0 V-7 Q-8 -11 -3 -11 H3 Q9 -10 14 -5 Q15 0 12 0 Z", fill: "var(--shirt)" }, g);
-    this.shoeR = el("path", { d: "M-8 0 V-7 Q-8 -11 -3 -11 H3 Q9 -10 14 -5 Q15 0 12 0 Z", fill: "var(--shirt)" }, g);
+    const shoe = () => {
+      const k = el("g", {}, g);
+      el("path", { d: "M-8.5 0 V-7 Q-8.5 -12 -3 -12 H3.5 Q8 -9.5 13.5 -7.5 Q17 -6 17 -1.5 V0 Z", fill: "var(--shirt)" }, k);
+      el("path", { d: "M-8.5 -1 H17", stroke: "var(--sole)", "stroke-width": 2 }, k);
+      return k;
+    };
+    this.legL = limb("var(--suit2)", 16.5);
+    this.legR = limb("var(--suit)", 16.5);
+    this.shoeL = shoe();
+    this.shoeR = shoe();
 
+    // jacket, black shirt, badge
     const b = (this.body = el("g", {}, g));
-    el("path", { d: "M-7 -68 H7 V-54 H-7 Z", fill: "var(--skin)" }, b);
-    el("path", { d: "M-23 -56 Q-14 -61 0 -61 Q14 -61 23 -56 L25 8 Q12 13 0 12 Q-12 13 -25 8 Z", fill: "var(--suit)" }, b);
-    el("path", { d: "M-10 -61 L0 -56 L10 -61 L5 -14 L0 -6 L-5 -14 Z", fill: "var(--shirt)" }, b);
-    el("path", { d: "M-10 -61 L-15 -40 L-5 -14 M10 -61 L15 -40 L5 -14 M0 -6 V11", fill: "none", stroke: "var(--suit2)", "stroke-width": 2.5 }, b);
-    el("path", { d: "M-6 -58 L0 -26 L6 -58", fill: "none", stroke: "#4C7FD0", "stroke-width": 2 }, b);
-    el("rect", { x: -5, y: -27, width: 10, height: 13, rx: 1.5, fill: "#EAF0F6" }, b);
+    el("path", { d: "M-7.5 -70 H7.5 V-54 H-7.5 Z", fill: "var(--skin2)" }, b);
+    el("path", { d: "M-24 -53 Q-15 -61 0 -61 Q15 -61 24 -53 L25.5 8 Q12 13.5 0 12 Q-12 13.5 -25.5 8 Z", fill: "var(--suit)" }, b);
+    el("path", { d: "M-24 -53 L-25.5 8 Q-19 10.8 -13 11.7 L-17 -56.5 Z", fill: "var(--suit2)", opacity: 0.55 }, b);
+    el("path", { d: "M-10 -62 L0 -55 L10 -62 L6 -20 L0 -8 L-6 -20 Z", fill: "var(--shirt)" }, b);
+    el("path", { d: "M-9.5 -64 L0 -54 L-6 -48 Z M9.5 -64 L0 -54 L6 -48 Z", fill: "var(--collar)" }, b);
+    el("path", { d: "M-7 -72 H7 L6 -61 L0 -54.5 L-6 -61 Z", fill: "var(--skin2)" }, b);
+    el("path", { d: "M-10.5 -61.5 L-17 -47 L-12.5 -43 L-14.5 -39.5 L-1 -7 Q-7 -25 -7.5 -50 Z M10.5 -61.5 L17 -47 L12.5 -43 L14.5 -39.5 L1 -7 Q7 -25 7.5 -50 Z", fill: "var(--suit2)" }, b);
+    el("path", { d: "M0 -7 V11.5", stroke: "var(--suit2)", "stroke-width": 1.8 }, b);
+    el("circle", { cx: 3.2, cy: -2, r: 1.5, fill: "var(--shirt)" }, b);
+    el("path", { d: "M13 -33 L20.5 -34.5 L20 -30 L13.5 -29 Z", fill: "var(--shirt)" }, b);
+    el("path", { d: "M-6 -58 L0 -27 L6 -58", fill: "none", stroke: "#4C7FD0", "stroke-width": 2 }, b);
+    el("rect", { x: -5.5, y: -28, width: 11, height: 14, rx: 1.8, fill: "#F4F8FC" }, b);
+    el("rect", { x: -3.2, y: -25.5, width: 6.4, height: 5, rx: 1, fill: "#4C7FD0" }, b);
+    el("path", { d: "M-3.2 -17.8 H3.2", stroke: "#8FA3B8", "stroke-width": 1.4 }, b);
 
     this.armL = limb("var(--suit2)", 13);
     this.armR = limb("var(--suit2)", 13);
+    this.cuffL = limb("var(--shirt)", 12.5);
+    this.cuffR = limb("var(--shirt)", 12.5);
+    for (const c of [this.cuffL, this.cuffR]) c.setAttribute("stroke-linecap", "butt");
 
-    const h = (this.head = el("g", {}, g));
-    el("ellipse", { cx: -16, cy: 1, rx: 4, ry: 5, fill: "var(--skin)" }, h);
-    el("ellipse", { cx: 16, cy: 1, rx: 4, ry: 5, fill: "var(--skin)" }, h);
-    el("path", { d: "M-16 -6 Q-16 -20 0 -20 Q16 -20 16 -6 V4 Q15 20 0 20 Q-15 20 -16 4 Z", fill: "var(--skin)" }, h);
-    el("path", { d: "M-16 0 L-13.5 6 Q-11 13 -7 9 Q0 5.5 7 9 Q11 13 13.5 6 L16 0 V4 Q15 21 0 21 Q-15 21 -16 4 Z", fill: "var(--beard)" }, h);
-    for (const [x, y, r] of [[-13, -14, 7], [-7, -20, 8], [2, -22, 9], [10, -19, 8], [14, -12, 6], [0, -15, 8]]) el("circle", { cx: x, cy: y, r, fill: "var(--hair)" }, h);
+    // head: curly hair, short beard, strong eyebrows
+    this.head = el("g", {}, g);
+    const h = el("g", { transform: "translate(0 -2) scale(1.14)" }, this.head);
+    el("path", { d: "M-15.5 -4 Q-20.5 -5.5 -20 0.5 Q-19.5 6 -15 6 Z M15.5 -4 Q20.5 -5.5 20 0.5 Q19.5 6 15 6 Z", fill: "var(--skin2)" }, h);
+    el("path", { d: "M-16 -9 Q-15 -21 0 -21 Q15 -21 16 -9 V3 Q15.5 13 9 18 Q4.5 21.5 0 21.5 Q-4.5 21.5 -9 18 Q-15.5 13 -16 3 Z", fill: "var(--skin)" }, h);
+    el("path", { d: "M16 -9 V3 Q15.5 13 9 18 Q4.5 21.5 0 21.5 Q9 16 10.5 5 Q11.5 -5 9 -19 Q15.5 -16.5 16 -9 Z", fill: "var(--skin2)", opacity: 0.5 }, h);
+    el("path", { d: "M-16.2 -3 Q-14.6 4 -13 6.2 Q-11 8.6 -8.6 7 Q-5.6 5 0 6.2 Q5.6 5 8.6 7 Q11 8.6 13 6.2 Q14.6 4 16.2 -3 V3 Q15.8 13.4 9.2 18.6 Q4.6 22.4 0 22.4 Q-4.6 22.4 -9.2 18.6 Q-15.8 13.4 -16.2 3 Z", fill: "var(--beard)" }, h);
+    // short sides, then the curls on top
+    el("path", { d: "M-16.4 -2 Q-18 -12 -13 -18 L-11.4 -10 Q-14 -8 -14.2 -2.5 Z M16.4 -2 Q18 -12 13 -18 L11.4 -10 Q14 -8 14.2 -2.5 Z", fill: "var(--hair)" }, h);
+    el("path", { d: "M-13.6 -9.6 Q-19.4 -10.6 -18.8 -16 Q-21.4 -20.6 -16.6 -23.6 Q-16 -29.4 -10 -28.6 Q-6.6 -33.2 -1.4 -30.8 Q3.6 -34.4 7.6 -30.2 Q13.6 -31.4 14.8 -26 Q20.4 -24 18.8 -18.4 Q21 -12.6 14.4 -9.6 Q12.6 -14.4 8.4 -12.2 Q5.4 -15.6 1.6 -12.8 Q-2 -16 -5.4 -12.6 Q-10 -15 -13.6 -9.6 Z", fill: "var(--hair)" }, h);
+    el("path", { d: "M-13.4 -21.6 Q-10.6 -26 -6.6 -24 M-3.6 -26.4 Q0.4 -29 3.6 -25.4 M7 -25.6 Q11.6 -26.2 12.6 -21.8 M-8.6 -18 Q-5.4 -20.6 -2.4 -18 M4.2 -19.4 Q7.6 -21.4 10.4 -18", fill: "none", stroke: "var(--curl)", "stroke-width": 1.5, "stroke-linecap": "round" }, h);
     this.face = el("g", {}, h);
-    this.eyes = [-6, 6].map((x) => el("ellipse", { cx: x, cy: -2, rx: 2, ry: 2.4, fill: "#17120F" }, this.face));
-    el("path", { d: "M-9 -7.5 H-3 M3 -7.5 H9", stroke: "#17120F", "stroke-width": 1.8, "stroke-linecap": "round" }, this.face);
-    this.mouth = el("path", { d: "M-3.5 12 Q0 15 3.5 12", fill: "none", stroke: "#F3E3D6", "stroke-width": 2, "stroke-linecap": "round" }, this.face);
+    this.eyes = [-6.3, 6.3].map((x) => {
+      const e = el("g", {}, this.face);
+      el("ellipse", { cx: x, cy: 0, rx: 2.15, ry: 2.6, fill: "#17120F" }, e);
+      el("circle", { cx: x + 0.8, cy: -0.9, r: 0.7, fill: "#fff" }, e);
+      return e;
+    });
+    el("path", { d: "M-10 -5.8 Q-6.6 -8.2 -3.2 -6 M3.2 -6 Q6.6 -8.2 10 -5.8", fill: "none", stroke: "var(--hair)", "stroke-width": 2.3, "stroke-linecap": "round" }, this.face);
+    el("path", { d: "M0.6 -1.5 Q2.6 2.6 1.8 3.4 Q0.2 4.6 -1.6 3.6", fill: "none", stroke: "var(--skin3)", "stroke-width": 1.5, "stroke-linecap": "round" }, this.face);
+    el("path", { d: "M-5.4 10 Q0 12 5.4 10 Q3.6 15 0 15 Q-3.6 15 -5.4 10 Z", fill: "#fff" }, this.face);
 
     this.back = el("g", {}, g); // what he holds, in front of him but behind his hands
-    this.handL = el("circle", { r: 7, fill: "var(--skin)" }, g);
-    this.handR = el("circle", { r: 7, fill: "var(--skin)" }, g);
+    const hand = (side) => {
+      const k = el("g", {}, g);
+      el("circle", { r: 6.8, fill: "var(--skin)" }, k);
+      el("path", { d: `M${-side * 1} -6.6 q${-side * 5} -0.6 ${-side * 6.4} 3.4`, fill: "none", stroke: "var(--skin)", "stroke-width": 4.4, "stroke-linecap": "round" }, k);
+      el("path", { d: `M${side * 0.5} 1 q${-side * 3} 0.4 ${-side * 5} 0 M${side * 0.8} 3.8 q${-side * 2.4} 0.4 ${-side * 4} 0`, fill: "none", stroke: "var(--skin3)", "stroke-width": 1.1, "stroke-linecap": "round" }, k);
+      return k;
+    };
+    this.handL = hand(-1);
+    this.handR = hand(1);
 
     this.p = { x: 0, y: 0, s: 1, hip: [0, -91], lean: 0, footL: [-10, 0], footR: [10, 0], kneeL: 1, kneeR: -1, handL: [-20, -96], handR: [20, -96], elbowL: 1, elbowR: -1, look: [0, 0], tilt: 0, blink: 1, turn: 0 };
   }
@@ -161,19 +197,20 @@ export class Engineer {
     leg(this.legL, this.shoeL, -9, p.footL, p.kneeL);
     leg(this.legR, this.shoeR, 9, p.footR, p.kneeR);
     this.body.setAttribute("transform", `translate(${hx} ${hy}) rotate(${p.lean})`);
-    const arm = (path, hand, sx, at, side) => {
+    const arm = (path, cuff, hand, sx, at, side) => {
       const [ax, ay] = on(sx, -50);
       const [ex, ey, wx, wy] = joint(ax, ay, at[0], at[1], 32, 32, side);
       path.setAttribute("d", `M${ax} ${ay} L${ex} ${ey} L${wx} ${wy}`);
-      hand.setAttribute("cx", wx);
-      hand.setAttribute("cy", wy);
+      const n = Math.hypot(wx - ex, wy - ey) || 1, ux = (wx - ex) / n, uy = (wy - ey) / n;
+      cuff.setAttribute("d", `M${wx - ux * 8} ${wy - uy * 8} L${wx - ux * 4} ${wy - uy * 4}`);
+      hand.setAttribute("transform", `translate(${wx} ${wy})`);
     };
-    arm(this.armL, this.handL, -20, p.handL, p.elbowL);
-    arm(this.armR, this.handR, 20, p.handR, p.elbowR);
+    arm(this.armL, this.cuffL, this.handL, -20, p.handL, p.elbowL);
+    arm(this.armR, this.cuffR, this.handR, 20, p.handR, p.elbowR);
     const [nx, ny] = on(0, -83);
     this.head.setAttribute("transform", `translate(${nx} ${ny}) rotate(${p.lean * 0.4 + p.tilt})`);
-    this.face.setAttribute("transform", `translate(${p.look[0] * 3.5 + p.turn * 4} ${p.look[1] * 2.5})`);
-    for (const e of this.eyes) e.setAttribute("ry", 2.4 * p.blink);
+    this.face.setAttribute("transform", `translate(${p.look[0] * 2.6 + p.turn * 3} ${p.look[1] * 1.8})`);
+    for (const e of this.eyes) e.setAttribute("transform", `scale(1 ${p.blink})`);
   }
 
   // Both feet for a walking cycle; t counts cycles, reach is half a step.
@@ -193,6 +230,69 @@ export class Engineer {
   }
 }
 
+// ---------------------------------------------------------------- juggling three things
+
+const FLY = 0.72, GAP = 0.35, HAND_Y = -99; // seconds in the air, seconds between throws, height of the hands
+const clamp = (t) => Math.min(1, Math.max(0, t));
+export const JUGGLE_CYCLE = 3 * GAP;
+
+export class Juggler {
+  constructor(e, names) {
+    this.e = e;
+    this.items = names.map((n) => {
+      const g = el("g", {}, e.root);
+      ITEMS[n](g);
+      return g;
+    });
+  }
+  // Where a hand is at time t. It scoops in with a thing, then swings back out for the next.
+  hand(h, t) {
+    const side = h ? 1 : -1, free = 2 * GAP - (3 * GAP - FLY);
+    const u = (((t - h * GAP) % (2 * GAP)) + 2 * GAP) % (2 * GAP);
+    if (u < free) return [side * mix(17, 45, ease(u / free)), HAND_Y - 5 * Math.sin((u / free) * Math.PI)];
+    const w = (u - free) / (2 * GAP - free);
+    return [side * mix(45, 17, ease(w)), HAND_Y + 12 * Math.sin(w * Math.PI)];
+  }
+  // t runs from -0.45 (still holding the first thing) to end + 0.6 (holding it again).
+  draw(t, end) {
+    const e = this.e, into = ease(clamp((t + 0.45) / 0.45)), out = ease(clamp((t - end) / 0.55));
+    let sx = 0;
+    this.items.forEach((g, k) => {
+      const u = t - k * GAP, n = Math.max(0, Math.floor(u / (3 * GAP))), v = u - n * 3 * GAP;
+      const from = (k + 3 * n) % 2;
+      let x, y, turn = 0;
+      if (u >= 0 && v < FLY) {
+        const f = v / FLY, side = from ? 1 : -1;
+        x = side * mix(17, -45, f);
+        y = HAND_Y - 4 * 152 * f * (1 - f);
+        turn = -side * 360 * f;
+      } else [x, y] = this.hand(u < 0 ? from : 1 - from, t);
+      let scale = 0.56;
+      y -= 9;
+      if (k === 0) {
+        const c = Math.max(1 - into, out); // the first thing starts and ends at his chest
+        x = mix(x, 0, c);
+        y = mix(y, -98, c);
+        scale = mix(scale, 1, c);
+        turn *= 1 - c;
+      } else {
+        const a = Math.max(1 - ease(clamp((t + 0.45) / (0.35 + k * GAP))), out); // the others fly in from above, and leave the same way
+        x = mix(x, k === 1 ? 70 : -70, a);
+        y = mix(y, -420, a);
+      }
+      sx += x;
+      g.setAttribute("transform", `translate(${x} ${y}) rotate(${turn}) scale(${scale})`);
+    });
+    const c = Math.max(1 - into, out), hold = [[-31, -92], [31, -92]];
+    const [l, q] = [0, 1].map((h) => this.hand(h, t).map((v, i) => mix(v, hold[h][i], c)));
+    const beat = Math.sin((t / GAP) * Math.PI);
+    e.draw({ hip: [0, -91 + (1 - c) * (1.4 + 1.4 * beat)], footL: [-11, 0], footR: [11, 0], handL: l, handR: q, look: [clamp(sx / 90 + 0.5) * 2 - 1, -1.5 * (1 - c)], tilt: (1 - c) * 3 * beat });
+  }
+  remove() {
+    for (const g of this.items) g.remove();
+  }
+}
+
 // ---------------------------------------------------------------- hero
 
 export function heroEngineer(button) {
@@ -204,22 +304,28 @@ export function heroEngineer(button) {
   const said = { laptop: "a laptop", data: "a database", network: "a neural network", wrench: "a wrench", bangla: "a Bangla letter", server: "a server", camera: "a camera" };
   let i = 0, busy = false;
   const place = (y, turn) => e.back.setAttribute("transform", `translate(0 ${y}) rotate(${turn})`);
-  const stand = { hip: [0, -91], footL: [-10, 0], footR: [10, 0], handL: [-31, -92], handR: [31, -92], tilt: 0 };
-  e.head.parentNode.append(e.head); // what he throws passes behind his head
+  const stand = { hip: [0, -91], footL: [-10, 0], footR: [10, 0], handL: [-31, -92], handR: [31, -92], tilt: 0, look: [0, 0] };
+  const bump = (t, a, b) => (t > a && t < b ? Math.sin(((t - a) / (b - a)) * Math.PI) : 0);
+  e.root.append(e.head); // what he throws in a jump passes behind his head
   e.hold(names[0]);
   place(-98, 0);
   e.draw(stand);
 
+  // He drops onto the line and bends his knees.
+  const land = () => play(760, (t) => {
+    const f = clamp(t / 0.52), air = 430 * (1 - f * f), dip = 24 * bump(t, 0.52, 1);
+    place(-98 - air + dip, 0);
+    shadow.setAttribute("opacity", 0.16 * f * (t < 0.52 ? 1 : 0));
+    e.draw({ hip: [0, -91 - air + dip], footL: [-10 - 6 * (1 - f), -air, 16 * (1 - f)], footR: [10 + 6 * (1 - f), -air, -10 * (1 - f)], handL: [-31, -92 - air + dip], handR: [31, -92 - air + dip], look: [0, 1.2 * (1 - f)] });
+  });
+
   // He crouches, jumps, throws what he's holding and lands with the next thing.
-  async function jump() {
-    if (busy) return;
-    busy = true;
+  const jump = () => {
     i = (i + 1) % names.length;
     let swapped = false;
-    const bump = (t, a, b) => (t > a && t < b ? Math.sin(((t - a) / (b - a)) * Math.PI) : 0);
-    await play(1150, (t) => {
+    return play(1050, (t) => {
       const dip = 20 * bump(t, 0, 0.2) + 16 * bump(t, 0.8, 1);
-      const f = Math.min(1, Math.max(0, (t - 0.14) / 0.68));
+      const f = clamp((t - 0.14) / 0.68);
       const up = 4 * f * (1 - f), air = 40 * up;
       if (f >= 0.5 && !swapped) {
         swapped = true;
@@ -230,11 +336,32 @@ export function heroEngineer(button) {
       shadow.setAttribute("opacity", 0.18 * up);
       e.draw({ hip: [0, -91 + y], footL: [-10 - 7 * up, -air - 5 * up, 14 * up], footR: [10 + 7 * up, -air, -8 * up], handL: [-31 - reach * 5, -92 + y - reach * 62], handR: [31 + reach * 5, -92 + y - reach * 62], tilt: 7 * Math.sin(f * Math.PI * 2), look: [0, -up * 1.6] });
     });
-    button.setAttribute("aria-label", `Engineer holding ${said[names[i]]}. Press to make him jump.`);
+  };
+
+  // Then he keeps three things in the air.
+  async function juggle(cycles) {
+    if (calm.matches) return;
+    const j = new Juggler(e, [0, 1, 2].map((k) => names[(i + k) % names.length]));
+    const end = cycles * JUGGLE_CYCLE;
+    e.back.replaceChildren();
+    e.root.append(e.head);
+    await play((end + 1.05) * 1000, (t) => j.draw(-0.45 + t * (end + 1.05), end));
+    j.remove();
+    e.hold(names[i]);
+    place(-98, 0);
+    e.draw(stand);
+  }
+
+  async function perform(cycles = 4) {
+    if (busy) return;
+    busy = true;
+    await jump();
+    await juggle(cycles);
+    button.setAttribute("aria-label", `Engineer holding ${said[names[i]]}. Press to make him jump and juggle.`);
     busy = false;
     e.blink();
   }
-  button.addEventListener("click", jump);
+  button.addEventListener("click", () => perform());
 
   // His eyes and head follow the pointer.
   addEventListener("pointermove", (ev) => {
@@ -246,8 +373,54 @@ export function heroEngineer(button) {
     e.draw({ look: [dx / k, dy / k], tilt: (dx / k) * 6 });
   }, { passive: true });
 
-  if (!calm.matches) setTimeout(() => jump().then(() => setTimeout(jump, 900)), 900);
-  return jump;
+  if (!calm.matches) {
+    busy = true;
+    e.draw({ hip: [0, -900], footL: [-10, -900], footR: [10, -900], handL: [-31, -900], handR: [31, -900] });
+    place(-900, 0);
+    setTimeout(async () => {
+      await land();
+      busy = false;
+      e.draw(stand);
+      setTimeout(() => perform(2), 250);
+    }, 80);
+    setInterval(() => {
+      if (!busy && !document.hidden && button.getBoundingClientRect().bottom > 0) e.blink();
+    }, 3800);
+  }
+  return perform;
+}
+
+// ---------------------------------------------------------------- the menu line: he walks along it as the page scrolls
+
+export function strider(line) {
+  const rule = line.querySelector(".rule");
+  const svg = el("svg", { width: 10, height: 10, "aria-hidden": "true" }, line);
+  const e = new Engineer(svg);
+  e.hold("laptop");
+  e.back.setAttribute("transform", "translate(0 -98)");
+  let x = null, goal = 0, step = 0, id = 0;
+  const pose = (dir) => e.draw({ x, y: rule.offsetTop, s: 0.225, ...(dir ? e.walk(step) : { footL: [-10, 0], footR: [10, 0], hip: [0, -91] }), kneeL: dir ? -dir : 1, kneeR: dir ? -dir : -1, handL: [-29, -94], handR: [29, -94], lean: 4 * dir, tilt: dir ? 3 * Math.sin(step * 4 * Math.PI) : 0, turn: dir });
+  const tick = () => {
+    const d = goal - x;
+    if (Math.abs(d) < 0.6) {
+      x = goal;
+      id = 0;
+      return pose(0);
+    }
+    const move = Math.sign(d) * Math.min(Math.abs(d), Math.max(0.6, Math.abs(d) * 0.14));
+    x += move;
+    step += Math.max(-0.09, Math.min(0.09, move / (80 * 0.225)));
+    pose(Math.sign(d));
+    id = requestAnimationFrame(tick);
+  };
+  return (to) => {
+    goal = to;
+    if (x === null || calm.matches) {
+      x = to;
+      return pose(0);
+    }
+    id ||= requestAnimationFrame(tick);
+  };
 }
 
 // ---------------------------------------------------------------- plots: he carries the result from the baseline
@@ -269,7 +442,7 @@ export function carrier(stage) {
     sign.style.left = `${sx}px`;
     const off = (sx - x) / s;
     const legs = moving ? e.walk(step) : { footL: [-10, 0], footR: [10, 0], hip: [0, -91] };
-    e.draw({ x, y, s, ...legs, kneeL: moving ? -(Math.sign(moving) || 1) : 1, kneeR: moving ? -(Math.sign(moving) || 1) : -1, handL: [-19 + off * 0.8, -201], handR: [19 + off * 0.8, -201], elbowL: 1, elbowR: -1, lean: moving ? 4 * moving : 0, tilt: moving ? 4 * Math.sin(step * 4 * Math.PI) : 0, turn: moving || 0 });
+    e.draw({ x, y, s, ...legs, kneeL: moving ? -(Math.sign(moving) || 1) : 1, kneeR: moving ? -(Math.sign(moving) || 1) : -1, handL: [-25 + off * 0.8, -202], handR: [25 + off * 0.8, -202], elbowL: 1, elbowR: -1, lean: moving ? 4 * moving : 0, tilt: moving ? 4 * Math.sin(step * 4 * Math.PI) : 0, turn: moving || 0 });
     dot.style.left = `${pct}%`;
     if (from !== undefined) {
       trail.style.left = `${Math.min(from, pct)}%`;
@@ -279,15 +452,16 @@ export function carrier(stage) {
     return s;
   }
   // Walk to a new place on the line. The trail starts at `from`.
-  function go(to, from, start = at) {
+  function go(to, from, start = at, onstep) {
     run?.stop();
     const W = stage.clientWidth, dist = (Math.abs(to - start) / 100) * W;
     const s = show(start, 0, 0, from), dir = Math.sign(to - start);
-    if (dist < 1) return;
+    if (dist < 1) return onstep?.(1);
     const ms = Math.min(2600, Math.max(500, (dist / 190) * 1000));
     run = play(ms, (t) => {
       const k = ease(t);
       show(start + (to - start) * k, (dir * k * dist) / (80 * s), t < 1 ? dir : 0, from);
+      onstep?.(k);
     });
     run.then(hop);
     return run;
