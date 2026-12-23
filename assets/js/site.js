@@ -1,4 +1,4 @@
-import { heroEngineer, carrier, sitter, calm } from "./engineer.js";
+import { heroEngineer, carrier, sitter, builder, photographer, calm } from "./engineer.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -23,7 +23,9 @@ themeButton.addEventListener("click", () => {
 
 // ---------------------------------------------------------------- the engineer
 const hero = $("#engineer");
-if (hero) heroEngineer(hero);
+const jump = hero && heroEngineer(hero);
+const camera = $(".photographer");
+if (camera) photographer(camera);
 
 const seen = (el, fn, threshold = 0.6) => {
   const io = new IntersectionObserver((entries) => {
@@ -58,14 +60,164 @@ if (seat) {
   seen(seat, swing, 0.9);
 }
 
+// ---------------------------------------------------------------- how I build: he walks to the step you press
+const line = $(".buildline");
+if (line) {
+  const steps = $$(".step", line), details = $$(".detail"), next = $(".nextstep");
+  let at = 0;
+  const mark = () => {
+    steps.forEach((b, i) => b.setAttribute("aria-pressed", String(i === at)));
+    details.forEach((d, i) => (d.hidden = i !== at));
+    next.textContent = at === steps.length - 1 ? "Start again" : "Next step";
+  };
+  mark();
+  next.hidden = false;
+  document.fonts.ready.then(() => {
+    const walker = builder(line, steps, steps.map((b) => b.dataset.tool));
+    const go = (i) => {
+      at = i;
+      mark();
+      walker.go(i);
+    };
+    steps.forEach((b, i) => b.addEventListener("click", () => go(i)));
+    next.addEventListener("click", () => go((at + 1) % steps.length));
+    let width = line.clientWidth;
+    new ResizeObserver(() => {
+      if (line.clientWidth === width) return;
+      width = line.clientWidth;
+      walker.place();
+    }).observe(line);
+  });
+}
+
+// ---------------------------------------------------------------- the terminal
+const term = $(".terminal");
+if (term) {
+  const d = JSON.parse($("#terminal-data").textContent);
+  const screen = $(".screen", term), field = $("#command");
+  const past = [];
+  let back = 0;
+  // A line is a list of parts: text, [text, class] or { text, url }.
+  const print = (...parts) => {
+    const p = document.createElement("p");
+    for (const x of parts) {
+      if (typeof x === "string") p.append(x);
+      else {
+        const e = document.createElement(x.url ? "a" : "span");
+        e.textContent = x.url ? x.text : x[0];
+        if (x.url) e.href = x.url;
+        else e.className = x[1];
+        p.append(e);
+      }
+    }
+    screen.append(p);
+  };
+  const find = (q) => d.projects.find((p) => p.id === q || p.name.toLowerCase() === q) || d.projects.find((p) => p.id.includes(q) || p.name.toLowerCase().includes(q));
+  const commands = {
+    help: ["what you can type", () => {
+      for (const [name, [about]] of Object.entries(commands)) print([name.padEnd(12), "hot"], about);
+      print(["open dhara".padEnd(12), "hot"], "open a project, by any part of its name");
+    }],
+    projects: ["every project, with a link", () => d.projects.forEach((p) => print([p.cat.padEnd(10), "dim"], { text: p.name, url: p.url }))],
+    test: ["run the credit models through the quality gate", () => {
+      for (const m of d.gate.models) {
+        print([m.name, "strong"]);
+        for (const c of m.checks) print([c.pass ? "  pass  " : "  FAIL  ", c.pass ? "ok" : "hot"], `${c.what} ${c.got}, needs ${c.needs}`);
+        print(["  " + m.verdict, "dim"]);
+      }
+    }],
+    skills: ["what I work with", () => d.skills.forEach(([g, list]) => print([`${g}: `, "strong"], list.join(", ")))],
+    experience: ["teaching and photography", () => d.experience.forEach(([role, place]) => print([`${role}, `, "strong"], place))],
+    contact: ["how to reach me", () => {
+      print("email     ", { text: d.contact.email, url: `mailto:${d.contact.email}` });
+      print("linkedin  ", { text: d.contact.linkedin.replace("https://www.", ""), url: d.contact.linkedin });
+      print("github    ", { text: d.contact.github.replace("https://", ""), url: d.contact.github });
+    }],
+    resume: ["open my resume", () => print({ text: "Ishmam-Ahmed-CV.pdf", url: d.contact.resume })],
+    jump: ["make the engineer at the top jump", () => {
+      print("Up he goes.");
+      hero.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
+      setTimeout(jump, 700);
+    }],
+    theme: ["switch between light and dark", () => {
+      themeButton.click();
+      print(`The ${isDark() ? "dark" : "light"} theme is on.`);
+    }],
+    clear: ["empty the screen", () => screen.replaceChildren()],
+  };
+  const run = (typed) => {
+    const text = typed.trim();
+    if (!text) return;
+    past.push(text);
+    back = past.length;
+    print(["ishmam $ ", "dim"], text);
+    const from = screen.lastElementChild;
+    const [word, ...rest] = text.toLowerCase().split(/\s+/);
+    const project = find(word === "open" ? rest.join(" ") : text.toLowerCase());
+    if (Object.hasOwn(commands, word)) commands[word][1]();
+    else if (word === "open" && project) {
+      print("Opening ", { text: project.name, url: project.url }, ".");
+      location.href = project.url;
+    } else if (word !== "open" && text.length > 2 && project) {
+      print([project.name, "strong"]);
+      print(project.short);
+      print({ text: "Case study", url: project.url }, ...(project.demo ? ["  ", { text: "Live demo", url: project.demo }] : []), "  ", { text: "Code", url: project.code });
+    } else print(word === "open" ? "No project has that name. Type " : `There’s no command called ${word}. Type `, [word === "open" ? "projects" : "help", "hot"], word === "open" ? " to see them all." : " to see what works.");
+    if (from.isConnected) screen.scrollTop = from.offsetTop - 12;
+  };
+  $(".prompt", term).addEventListener("submit", (e) => {
+    e.preventDefault();
+    run(field.value);
+    field.value = "";
+  });
+  field.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+    e.preventDefault();
+    back = Math.min(past.length, Math.max(0, back + (e.key === "ArrowUp" ? -1 : 1)));
+    field.value = past[back] ?? "";
+  });
+  $(".runs").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (b) run(b.dataset.run);
+  });
+  term.addEventListener("click", (e) => {
+    if (!e.target.closest("a") && !String(getSelection())) field.focus({ preventScroll: true });
+  });
+  run("test");
+}
+
 // ---------------------------------------------------------------- project filter
 const filters = $(".filters");
-filters?.addEventListener("click", (e) => {
-  const b = e.target.closest("button");
+const choose = (b) => {
   if (!b) return;
   for (const x of $$("button", filters)) x.setAttribute("aria-pressed", String(x === b));
   for (const li of $$(".all > li")) li.hidden = b.dataset.filter !== "All" && li.dataset.cat !== b.dataset.filter;
-});
+};
+filters?.addEventListener("click", (e) => choose(e.target.closest("button")));
+// A link such as /#software opens the page with that filter on.
+const fromAddress = () => {
+  const b = filters && $$("button", filters).find((x) => `#${x.dataset.filter.toLowerCase()}` === location.hash);
+  if (!b || b.dataset.filter === "All") return;
+  choose(b);
+  $("#all").scrollIntoView();
+};
+fromAddress();
+addEventListener("hashchange", fromAddress);
+
+// ---------------------------------------------------------------- copy the email address
+const copy = $(".copy");
+if (copy && navigator.clipboard) {
+  copy.hidden = false;
+  copy.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText($("#address").textContent);
+      copy.textContent = "Address copied";
+    } catch {
+      copy.textContent = "Couldn’t copy, select it by hand";
+    }
+    setTimeout(() => (copy.textContent = "Copy address"), 2500);
+  });
+}
 
 // ---------------------------------------------------------------- skills
 for (const group of $$(".skillgroup")) {

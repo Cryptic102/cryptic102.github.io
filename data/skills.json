@@ -13,6 +13,6 @@
   },
   {
     "group": "Software",
-    "skills": ["JavaScript", "TypeScript", "React", "Firebase", "PHP", "MySQL", "C", "C++", "WebAssembly", "Linux", "Git", "Cisco Packet Tracer"]
+    "skills": ["JavaScript", "TypeScript", "React", "Firebase", "PHP", "MySQL", "C", "C++", "WebAssembly", "Linux", "Git", "Cisco Packet Tracer", "Data structures", "Networking"]
   }
 ]

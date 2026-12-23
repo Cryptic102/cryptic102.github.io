@@ -69,6 +69,7 @@ Open `data/projects.json`. Copy this block, paste it after the last project's `}
 - `id`: small letters, digits and hyphens.
 - `category`: `ML`, `NLP`, `CV`, `Analytics` or `Software`.
 - Leave the whole `demo` line out if there is no demo.
+- Picture (optional): upload a 640 × 400 WebP to `assets/thumbs/` named after the id, `my-new-app.webp`. Without one, the site shows a tile with the project's name.
 
 ### Put a project in the top list, with the walking engineer
 
@@ -85,6 +86,16 @@ Add these lines to that project:
 - Upload the picture (1280 × 800, WebP or PNG) to `assets/images/` first.
 - `scale` is the two ends of the line: **the worst value first, then the best**. For a score where higher is better, write `[0, 100]`.
 - To take a project out of the top list, delete its `"featured": true,` line. The order in the file is the order on the site.
+
+### Add a job, a club or a date
+
+Open `data/profile.json` and find `"experience"`. Each entry looks like this. `when` and `text` are optional:
+
+```json
+    { "role": "Tutor", "place": "Udvash Academic & Admission Care", "when": "2023 to 2024", "text": "Taught physics to HSC students." }
+```
+
+The steps under "How I build a model" are in the same file, under `"process"`.
 
 ### Add a case study page
 
@@ -109,9 +120,17 @@ What was wrong, and for whom.
 
 Add `"results": [ ... ]` to the project (copy one from an existing project) to show the Result section.
 
+### Send a recruiter straight to one kind of project
+
+Add the filter to the address: <https://ishmam0ahmed.github.io/#software> for software jobs, `#ml`, `#nlp`, `#cv` or `#analytics`.
+
 ### Awards, studies, teaching, email, headline
 
 All in `data/profile.json`. New award: edit the `Awards` text.
+
+### Change the face on the engineer
+
+Upload a cut-out of your head to `assets/images/` as `ishmam-head.webp`: transparent background, 204 × 300 pixels, no neck. Claude can make one from any clear photo.
 
 ### Replace the CV or photo
 
@@ -152,21 +171,23 @@ Open <http://localhost:8000>. The live Bangla typing box works only on the real 
 |---|---|
 | `data/projects.json` | Every project: text, links, tools, results |
 | `data/skills.json` | Skills, in groups |
-| `data/profile.json` | Name, headline, contact links, awards, studies, teaching |
+| `data/profile.json` | Name, headline, contact links, awards, studies, experience, build steps |
+| `data/quality-gate.json` | The numbers behind the terminal's `test` command, from the credit risk API |
 | `data/scorecard.json` | Points for "Score an applicant", from the credit risk project |
 | `case-studies/*.md` | One file for each case study page |
-| `assets/files/` | The CV as a PDF, without the CGPA |
-| `assets/images/`, `assets/og/` | Pictures; `og` holds the previews shown on Facebook and LinkedIn |
+| `assets/files/` | The Data Scientist / AI-ML resume as a PDF, without the CGPA |
+| `assets/thumbs/` | Small picture for each project in "Everything I've built" |
+| `assets/images/`, `assets/og/` | Pictures (`-800` is the smaller copy for phones); `og` holds the previews shown on Facebook and LinkedIn |
 | `assets/css/style.css` | Colours, type and layout, light and dark |
-| `assets/js/engineer.js` | The drawn engineer and his movements |
-| `assets/js/site.js` | Theme button, filters, skills, Likhi box, scorecard |
+| `assets/js/engineer.js` | The engineer with your face, and his movements |
+| `assets/js/site.js` | Theme button, build line, terminal, filters, skills, Likhi box, scorecard |
 | `assets/fonts/` | Anek Latin and Anek Bangla, with their open licence |
 | `build.py` | Turns all of this into web pages |
 | `.github/workflows/deploy.yml` | Tells GitHub to build and publish after each change |
 
 ## Where the facts come from
 
-Project numbers come from the README of each project's repository. Studies, awards and teaching come from the CV. Screenshots are of the project demos.
+Project numbers come from the README of each project's repository. Studies, awards and teaching come from the CV and from you. Screenshots are of the project demos.
 
 ## After it is live
 

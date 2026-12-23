@@ -22,10 +22,6 @@
       "text": "Dean’s List and 100% Merit Scholarship, Spring 2026. Medha Lalon Scholarship, Spring 2024 and Spring 2025."
     },
     {
-      "title": "Teaching SSC ICT",
-      "text": "Private tutor in Dhaka. I teach the SSC ICT syllabus, including the Python chapter, and set and grade the chapter exams."
-    },
-    {
       "title": "Research in progress",
       "text": "Capstone: reading antibiotic-susceptibility test plates with computer vision. Group paper: the energy use and carbon emissions of machine learning models."
     },
@@ -36,6 +32,65 @@
     {
       "title": "Also",
       "text": "Member of the EWU Cyber Security Club. Bangla (native) and English (fluent)."
+    }
+  ],
+  "experience": [
+    {
+      "role": "Founder and Vice President",
+      "place": "Ideal School and College Photography Club",
+      "text": "I founded the club, served as its vice president and took photographs."
+    },
+    {
+      "role": "Tutor",
+      "place": "Udvash Academic & Admission Care",
+      "text": "Academic and admission coaching for school and college students."
+    },
+    {
+      "role": "Tutor",
+      "place": "Ikra Coaching Center"
+    },
+    {
+      "role": "Private tutor",
+      "place": "Home tuition",
+      "text": "Many students over the years. For SSC ICT I teach the full syllabus, including the Python chapter, and set and grade the chapter exams."
+    }
+  ],
+  "process": [
+    {
+      "title": "Check the data",
+      "tool": "clipboard",
+      "text": "I test the data before I trust it. One climate file said its rainfall was in centimetres. The numbers only made sense in millimetres.",
+      "project": "climate-trends"
+    },
+    {
+      "title": "Set a baseline",
+      "tool": "ruler",
+      "text": "The simplest method goes first, and everything after it has to win. For H&M, the rule “buy it again” beat a neural network.",
+      "project": "hm-recommender"
+    },
+    {
+      "title": "Build the model",
+      "tool": "network",
+      "text": "As small as the job allows. Likhi’s Transformer has 2.2 million parameters, so it runs in a browser.",
+      "project": "likhi"
+    },
+    {
+      "title": "Try to break it",
+      "tool": "wrench",
+      "text": "For sales forecasts, I delete every sale after the cut-off day and check that no feature changes. If one does, the future has leaked in.",
+      "project": "retail-demand-forecasting"
+    },
+    {
+      "title": "Explain it",
+      "tool": "data",
+      "text": "A score is not a reason. Each credit decision comes with the facts that pushed it up or down.",
+      "project": "explainable-credit-risk"
+    },
+    {
+      "title": "Ship it",
+      "tool": "server",
+      "text": "The credit model runs as a service in Docker. Every push runs 59 tests, and a quality gate can say no.",
+      "project": "credit-risk-api"
     }
   ]
 }

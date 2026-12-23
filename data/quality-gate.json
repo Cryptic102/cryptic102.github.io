@@ -1,0 +1,52 @@
+{
+  "models": [
+    {
+      "name": "Version 1",
+      "checks": [
+        {
+          "what": "ranking (AUC)",
+          "got": "0.7697",
+          "needs": "0.75 or more",
+          "pass": true
+        },
+        {
+          "what": "calibration error",
+          "got": "0.0025",
+          "needs": "0.01 or less",
+          "pass": true
+        },
+        {
+          "what": "ranking gap between men and women",
+          "got": "0.0013",
+          "needs": "0.03 or less",
+          "pass": true
+        }
+      ],
+      "verdict": "In production."
+    },
+    {
+      "name": "Version 2, trained without credit-bureau data",
+      "checks": [
+        {
+          "what": "ranking (AUC)",
+          "got": "0.7168",
+          "needs": "0.75 or more",
+          "pass": false
+        },
+        {
+          "what": "calibration error",
+          "got": "0.0031",
+          "needs": "0.01 or less",
+          "pass": true
+        },
+        {
+          "what": "ranking gap between men and women",
+          "got": "0.0102",
+          "needs": "0.03 or less",
+          "pass": true
+        }
+      ],
+      "verdict": "Rejected. Version 1 keeps running."
+    }
+  ]
+}

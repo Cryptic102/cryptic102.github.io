@@ -87,6 +87,7 @@ def inline(s):
     s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
     s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
+    s = re.sub(r"`(.+?)`", r"<code>\1</code>", s)
     return s
 
 
@@ -108,10 +109,12 @@ def image_size(src):
     return None
 
 
-def img(src, alt, cls="", lazy=True):
+def img(src, alt, cls="", lazy=True, sizes=""):
     size = image_size(src)
+    small = src.replace(".webp", "-800.webp")
+    srcset = f' srcset="{esc(small)} 800w, {esc(src)} {size[0]}w" sizes="{sizes}"' if sizes and size and (ROOT / small.lstrip("/")).exists() and small != src else ""
     dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
-    return f'<img src="{esc(src)}" alt="{esc(alt)}"{dims}{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}{" loading=lazy" if lazy else ""} decoding="async">'
+    return f'<img src="{esc(src)}" alt="{esc(alt)}"{srcset}{dims}{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}{" loading=lazy" if lazy else ""} decoding="async">'
 
 
 def markdown(text):
@@ -202,7 +205,7 @@ def nav(profile, home):
     p = "" if home else "/"
     who = "" if home else f'<a class="who" href="/">{esc(profile["name"])}</a>'
     return f'''<header class="top wrap">
-<nav aria-label="Main">{who}<a href="{p}#projects">Projects</a><a href="{p}#skills">Skills</a><a href="{p}#about">About</a><a href="{p}#contact">Contact</a></nav>
+<nav aria-label="Main">{who}<a href="{p}#projects">Projects</a><a href="{p}#skills">Skills</a><a href="{p}#experience">Experience</a><a class="wide-only" href="{p}#about">About</a><a href="{p}#contact">Contact</a></nav>
 <button type="button" class="theme" hidden>Dark</button>
 </header>
 '''
@@ -218,7 +221,7 @@ def contact(profile):
 <li><a href="{esc(profile["github"])}">GitHub</a></li>
 <li><a href="{esc(profile["resume"])}">Resume (PDF)</a></li>
 </ul>
-<p class="email">{esc(profile["email"])}</p>
+<p class="email"><span id="address">{esc(profile["email"])}</span> <button type="button" class="copy" hidden>Copy address</button></p>
 </footer>
 </body>
 </html>
@@ -240,6 +243,73 @@ def links(p, study=True):
     return "".join(out)
 
 
+def process(profile, projects):
+    """How I build: the steps he walks through."""
+    steps = profile.get("process")
+    if not steps:
+        return ""
+    by = {p["id"]: p for p in projects}
+    buttons, details = [], []
+    for i, x in enumerate(steps, 1):
+        p = by.get(x.get("project"))
+        if x.get("project") and not p:
+            raise DataError(f'data/profile.json, process step {i}: there is no project with the id "{x["project"]}"')
+        proof = f' <a href="{esc(study_url(p) or p["code"])}">See it in {esc(p["name"])}</a>' if p else ""
+        buttons.append(f'<li><button type="button" class="step" data-tool="{esc(x["tool"])}" aria-controls="step{i}"><b>{i}</b><span>{esc(x["title"])}</span></button></li>')
+        details.append(f'<div class="detail" id="step{i}"><h3>{esc(x["title"])}</h3><p>{esc(x["text"])}{proof}</p></div>')
+    return f'''
+<section class="wrap block process" aria-labelledby="how">
+<h2 id="how">How I build a model</h2>
+<div class="buildline"><div class="rule"></div><ol class="steps" style="--n:{len(steps)}">{"".join(buttons)}</ol></div>
+<div class="details" aria-live="polite">{"".join(details)}</div>
+<button type="button" class="btn nextstep" hidden>Next step</button>
+</section>'''
+
+
+def when(job):
+    return f', {esc(job["when"])}' if job.get("when") else ""
+
+
+def experience(profile):
+    jobs = profile.get("experience")
+    if not jobs:
+        return ""
+    rows = "".join(
+        f'<li><h3>{esc(j["role"])}</h3><p class="place">{esc(j["place"])}{when(j)}</p>'
+        + (f'<p class="soft">{esc(j["text"])}</p>' if j.get("text") else "") + "</li>" for j in jobs)
+    return f'''
+<section id="experience" class="wrap block experience">
+<div>
+<h2>Teaching, and a camera</h2>
+<ul class="jobs">{rows}</ul>
+</div>
+<div class="studio"><button type="button" class="photographer" aria-label="Engineer with Ishmam’s face, holding a camera. Press to take a picture." hidden></button><div class="rule"></div></div>
+</section>'''
+
+
+def terminal(profile, skills, projects):
+    data = {
+        "projects": [{"id": p["id"], "name": p["name"], "cat": p["category"], "short": p["short"], "url": study_url(p) or p["code"], "demo": p.get("demo"), "code": p["code"]} for p in projects],
+        "skills": [[g["group"], g["skills"]] for g in skills],
+        "experience": [[j["role"], j["place"]] for j in profile.get("experience", [])],
+        "contact": {k: profile[k] for k in ("email", "linkedin", "github", "resume")},
+        "gate": load("quality-gate.json"),
+    }
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    chips = "".join(f'<button type="button" data-run="{c}">{c}</button>' for c in ("projects", "test", "skills", "experience", "jump", "help"))
+    return f'''
+<section class="wrap block termblock" aria-labelledby="term">
+<h2 id="term">Or ask the terminal</h2>
+<p class="soft lead">Type a command or press one. <b>test</b> shows two of my credit models at their quality gate, with three of its six checks.</p>
+<div class="terminal">
+<div class="screen" role="log" aria-label="Terminal output" tabindex="0"></div>
+<form class="prompt"><label for="command">ishmam $</label><input id="command" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></form>
+</div>
+<div class="filters runs" role="group" aria-label="Commands">{chips}</div>
+<script type="application/json" id="terminal-data">{blob}</script>
+</section>'''
+
+
 # ---------------------------------------------------------------- pages
 
 def home(profile, skills, projects):
@@ -259,7 +329,7 @@ def home(profile, skills, projects):
     rows = []
     for p in featured:
         target = study_url(p) or p.get("demo") or p["code"]
-        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "")}</a>' if p.get("image") else ""
+        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "", sizes="(max-width: 900px) 92vw, 540px")}</a>' if p.get("image") else ""
         rows.append(f'''<article class="feature">
 {shot}
 <div>
@@ -275,13 +345,21 @@ def home(profile, skills, projects):
         title = esc(p["name"])
         if study_url(p):
             title = f'<a href="{study_url(p)}">{title}</a>'
+        thumb = f'/assets/thumbs/{p["id"]}.webp'
+        if not (ROOT / thumb.lstrip("/")).exists():
+            thumb = p.get("image")
+        picture = img(thumb, "") if thumb else f'<span class="noimg">{esc(p["name"])}</span>'
+        target = study_url(p) or p.get("demo") or p["code"]
         listing.append(f'''<li data-cat="{esc(p["category"])}" id="p-{p["id"]}">
+<a class="thumb" href="{esc(target)}" tabindex="-1" aria-hidden="true">{picture}</a>
+<div>
 <h3>{title}</h3>
 <p class="soft">{esc(p["short"])}</p>
 <p class="acts">{links(p, study=False)}</p>
+</div>
 </li>''')
     used = [c for c in CATEGORIES if any(p["category"] == c for p in projects)]
-    chips = "".join(f'<button type="button" data-filter="{c}" aria-pressed="{"true" if c == "All" else "false"}">{c}</button>' for c in ["All"] + used)
+    chips = "".join(f'<button type="button" data-filter="{c}" aria-pressed="{"true" if c == "All" else "false"}">{c} <span class="n">{len(projects) if c == "All" else sum(p["category"] == c for p in projects)}</span></button>' for c in ["All"] + used)
 
     groups = []
     for g in skills:
@@ -290,7 +368,7 @@ def home(profile, skills, projects):
             where = [p for p in projects if s in p.get("tools", [])]
             if where:
                 data = esc(json.dumps([[p["name"], study_url(p) or p.get("demo") or p["code"]] for p in where], ensure_ascii=False))
-                tags.append(f'<li><button type="button" class="tag" aria-expanded="false" data-where="{data}">{esc(s)}<span class="vh">, used in </span><span class="n">{len(where)}</span><span class="vh"> projects</span></button></li>')
+                tags.append(f'<li><button type="button" class="tag" aria-expanded="false" data-where="{data}">{esc(s)}<span class="vh">, used in </span><span class="n">{len(where)}</span><span class="vh"> {"project" if len(where) == 1 else "projects"}</span></button></li>')
             else:
                 tags.append(f'<li><span class="tag plain">{esc(s)}</span></li>')
         groups.append(f'<div class="skillgroup"><h3>{esc(g["group"])}</h3><ul class="tags">{"".join(tags)}</ul><p class="where" aria-live="polite"></p></div>')
@@ -312,7 +390,7 @@ def home(profile, skills, projects):
     return head(profile, profile["seoTitle"], profile["seoDescription"], "/", "home", ld) + nav(profile, True) + f'''<main id="main">
 <section class="hero wrap">
 <h1 class="onrule">{esc(first)} <span class="br"></span>{esc(last)}</h1>
-<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer holding a laptop. Press to see what else he works with." hidden></button></div>
+<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer with Ishmam’s face, holding a laptop. Press to make him jump." hidden></button></div>
 <p class="bangla" lang="bn">{esc(profile["nameBangla"])}</p>
 <div class="intro">
 <p class="say">{esc(profile["headline"])}</p>
@@ -330,10 +408,12 @@ def home(profile, skills, projects):
 {chr(10).join(rows)}
 </div>
 </section>
+{process(profile, projects)}
 {typing}
 
 <section class="wrap block" aria-labelledby="all">
 <h2 id="all">Everything I’ve built</h2>
+<p class="soft lead">{len(projects)} projects, each with its code{" and a live demo" if all(p.get("demo") for p in projects) else ""}.</p>
 <div class="filters" role="group" aria-label="Filter projects">{chips}</div>
 <ul class="all">
 {chr(10).join(listing)}
@@ -342,14 +422,16 @@ def home(profile, skills, projects):
 
 <section id="skills" class="wrap block">
 <h2>What I work with</h2>
-<p class="soft lead">Press a skill to see the projects that use it.</p>
+<p class="soft lead press">Press a skill to see the projects that use it.</p>
 {chr(10).join(groups)}
 </section>
+{terminal(profile, skills, projects)}
+{experience(profile)}
 
 <section id="about" class="wrap block about">
 {img(profile["photo"], profile["photoAlt"], "photo")}
 <div>
-<h2>Studying, teaching, researching</h2>
+<h2>Studying and researching</h2>
 <div class="facts">{about}</div>
 </div>
 </section>
@@ -403,7 +485,7 @@ def study(profile, p, projects):
     longname = " long" if len(p["name"]) > 12 else ""
     more = f'<p class="next">Next case study: <a href="{study_url(nxt)}">{esc(nxt["name"])}</a></p>' if nxt is not p else ""
     tools = f'<p class="soft tools">Built with {esc(", ".join(p["tools"]))}.</p>' if p.get("tools") else ""
-    shot = img(p["image"], p.get("imageAlt", ""), "wide", lazy=False) if p.get("image") else ""
+    shot = img(p["image"], p.get("imageAlt", ""), "wide", lazy=False, sizes="(max-width: 1360px) 92vw, 1200px") if p.get("image") else ""
     return head(profile, f'{p["name"]}, a project by {profile["name"]}', summary, study_url(p), p["id"]) + nav(profile, False) + f'''<main id="main" class="wrap study">
 <h1 class="onrule{longname}">{esc(p["name"])}</h1>
 <div class="rule"></div>
