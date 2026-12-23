@@ -1,0 +1,206 @@
+[
+  {
+    "id": "dhara",
+    "name": "Dhara",
+    "nameBangla": "ধারা",
+    "category": "NLP",
+    "featured": true,
+    "short": "Bilingual question answering over Bangladeshi law",
+    "summary": "Ask about Bangladeshi law in Bangla or English. A language model answers only from the sections it finds, and cites them.",
+    "tools": ["Python", "RAG", "Transformers", "NumPy", "JavaScript", "GitHub Actions", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/dhara-rag/",
+    "code": "https://github.com/Ishmam0Ahmed/dhara-rag",
+    "image": "/assets/images/dhara.webp",
+    "imageAlt": "The Dhara demo: its name in English and Bangla above streams of section numbers",
+    "metric": { "label": "Questions answered correctly", "before": "36.8%", "beforeName": "same model, no retrieval", "after": "82.3%", "scale": [0, 100] },
+    "results": [
+      { "label": "Answers correctly", "before": "36.8%", "after": "82.3%", "scale": [0, 100] },
+      { "label": "Cites the section the question came from", "before": "2.8%", "after": "90.1%", "scale": [0, 100] },
+      { "label": "Invents an answer when the law isn’t in the library (lower is better)", "before": "81.6%", "after": "21.1%", "scale": [100, 0] },
+      { "label": "Answers in the language it was asked in", "before": "81.0%", "after": "99.4%", "scale": [0, 100] }
+    ],
+    "resultNames": ["model alone", "with retrieval"]
+  },
+  {
+    "id": "explainable-credit-risk",
+    "name": "Explainable credit risk",
+    "category": "ML",
+    "featured": true,
+    "short": "Default risk with reason codes and a points scorecard",
+    "summary": "Who will repay a loan, and why? Built on 307,511 real applications, with reason codes for every decision and a fairness audit.",
+    "tools": ["Python", "LightGBM", "SHAP", "pandas", "scikit-learn", "GitHub Actions", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/credit-risk-scoring-home-credit/",
+    "code": "https://github.com/Ishmam0Ahmed/credit-risk-scoring-home-credit",
+    "image": "/assets/images/explainable-credit-risk.webp",
+    "imageAlt": "The credit risk demo page, with its headline results and the start of the points scorecard",
+    "metric": { "label": "ROC AUC on unseen applicants", "before": "0.719", "beforeName": "average of credit scores", "after": "0.796", "scale": [0.5, 1] },
+    "results": [
+      { "label": "Ranking risk, ROC AUC (0.5 is guessing)", "before": "0.719", "after": "0.796", "scale": [0.5, 1] },
+      { "label": "Separating good and bad payers, KS", "before": "0.335", "after": "0.453", "scale": [0, 1] }
+    ],
+    "resultNames": ["average of credit scores", "my model"],
+    "widget": "scorecard"
+  },
+  {
+    "id": "credit-risk-api",
+    "name": "Credit risk API",
+    "category": "ML",
+    "featured": true,
+    "short": "A credit model in production, from training to monitoring",
+    "summary": "The credit model run as a service: Docker, CI/CD, drift monitoring, and a quality gate that blocked a weaker model.",
+    "tools": ["Python", "FastAPI", "Docker", "LightGBM", "MLflow", "GitHub Actions", "Prometheus", "Drift monitoring", "SHAP", "NumPy", "JavaScript"],
+    "demo": "https://ishmam0ahmed.github.io/credit-risk-api-mlops/",
+    "code": "https://github.com/Ishmam0Ahmed/credit-risk-api-mlops",
+    "image": "/assets/images/credit-risk-api.webp",
+    "imageAlt": "The credit risk API demo, scoring applicants one by one with approve and refer decisions",
+    "metric": { "label": "Response time, 95th percentile (lower is better)", "before": "50 ms", "beforeName": "limit set by the quality gate", "after": "4.7 ms", "scale": [60, 0] },
+    "results": [
+      { "label": "Response time, 95th percentile, in ms (lower is better)", "before": "50", "after": "4.7", "scale": [60, 0] },
+      { "label": "ROC AUC on unseen applicants", "before": "0.75", "after": "0.770", "scale": [0.7, 0.8] },
+      { "label": "Calibration error (lower is better)", "before": "0.01", "after": "0.0025", "scale": [0.012, 0] }
+    ],
+    "resultNames": ["limit set by the quality gate", "production model"]
+  },
+  {
+    "id": "retail-demand-forecasting",
+    "name": "Retail demand forecasting",
+    "category": "ML",
+    "featured": true,
+    "short": "A 16-day sales forecast for 54 stores",
+    "summary": "Sixteen days of sales for 1,782 store and product pairs, turned into excess stock and lost sales.",
+    "tools": ["Python", "LightGBM", "pandas", "SHAP", "statsmodels", "GitHub Actions", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/retail-demand-forecasting-favorita/",
+    "code": "https://github.com/Ishmam0Ahmed/retail-demand-forecasting-favorita",
+    "image": "/assets/images/retail-demand-forecasting.webp",
+    "imageAlt": "The retail forecasting demo, drawn as a shop with a striped awning and a till receipt of results",
+    "metric": { "label": "Forecast error, WAPE (lower is better)", "before": "14.8%", "beforeName": "best classical method", "after": "11.9%", "scale": [20, 0] },
+    "results": [
+      { "label": "Forecast error, WAPE in % (lower is better)", "before": "14.8", "after": "11.9", "scale": [20, 0] },
+      { "label": "Forecast error, RMSLE (lower is better)", "before": "0.468", "after": "0.388", "scale": [0.6, 0] },
+      { "label": "Stock mismatch per 16 days, million units (lower is better)", "before": "2.02", "after": "1.62", "scale": [2.5, 0] }
+    ],
+    "resultNames": ["best classical method", "LightGBM"]
+  },
+  {
+    "id": "hm-recommender",
+    "name": "H&M recommender",
+    "category": "ML",
+    "featured": true,
+    "short": "Two-stage recommendations from 31.8M purchases",
+    "summary": "Five ways of finding candidates, then a ranker that picks the twelve items a shopper is most likely to buy next week.",
+    "tools": ["Python", "PyTorch", "LightGBM", "SHAP", "pandas", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/hm-recommender-system/",
+    "code": "https://github.com/Ishmam0Ahmed/hm-recommender-system",
+    "image": "/assets/images/hm-recommender.webp",
+    "imageAlt": "The recommender demo: twelve recommended clothes on a rail, two of them tagged as bought",
+    "metric": { "label": "MAP@12, a 57% gain", "before": "0.0243", "beforeName": "best single model", "after": "0.0382", "scale": [0, 0.05] },
+    "results": [
+      { "label": "MAP@12", "before": "0.0243", "after": "0.0382", "scale": [0, 0.05] },
+      { "label": "Shoppers with at least one hit in their twelve items, %", "before": "9.3", "after": "15.9", "scale": [0, 25] },
+      { "label": "Recall@12", "before": "0.049", "after": "0.081", "scale": [0, 0.12] }
+    ],
+    "resultNames": ["best single model (buy-again)", "two-stage ranker"]
+  },
+  {
+    "id": "likhi",
+    "name": "Likhi",
+    "nameBangla": "লিখি",
+    "category": "NLP",
+    "featured": true,
+    "short": "Banglish to Bangla, in the browser",
+    "summary": "Type Bangla in English letters and get Bangla script. The whole model is 5.6 MB and runs in the browser.",
+    "tools": ["Python", "PyTorch", "Transformers", "JavaScript", "GitHub Actions", "NumPy"],
+    "demo": "https://ishmam0ahmed.github.io/likhi-bangla-transliteration/",
+    "code": "https://github.com/Ishmam0Ahmed/likhi-bangla-transliteration",
+    "image": "/assets/images/likhi.webp",
+    "imageAlt": "Likhi turning a Banglish sentence into Bangla, with a list of other spellings open for one word",
+    "metric": { "label": "Words wrong in full sentences (lower is better)", "before": "62.7%", "beforeName": "spelling rules", "after": "19.8%", "scale": [100, 0] },
+    "results": [
+      { "label": "Words wrong in full sentences (lower is better)", "before": "62.7%", "after": "19.8%", "scale": [100, 0] },
+      { "label": "Letters wrong in full sentences (lower is better)", "before": "20.7%", "after": "7.3%", "scale": [30, 0] },
+      { "label": "Single words right first time", "before": "11.7%", "after": "65.6%", "scale": [0, 100] }
+    ],
+    "resultNames": ["spelling rules", "Likhi"]
+  },
+  {
+    "id": "product-analytics",
+    "name": "Product analytics and A/B testing",
+    "category": "Analytics",
+    "short": "110M shop events in 22 SQL queries, plus a game experiment",
+    "tools": ["SQL", "DuckDB", "Python", "pandas", "SciPy", "A/B testing", "GitHub Actions", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/ecommerce-product-analytics/",
+    "code": "https://github.com/Ishmam0Ahmed/ecommerce-product-analytics"
+  },
+  {
+    "id": "climate-trends",
+    "name": "Bangladesh climate trends",
+    "category": "Analytics",
+    "short": "Monthly highs rose 0.23 °C per decade from 1961 to 2013",
+    "tools": ["Python", "pandas", "statsmodels", "JavaScript", "GitHub Actions"],
+    "demo": "https://ishmam0ahmed.github.io/bangladesh-climate-trends/",
+    "code": "https://github.com/Ishmam0Ahmed/bangladesh-climate-trends"
+  },
+  {
+    "id": "oral-cancer-detection",
+    "name": "Oral cancer detection",
+    "category": "CV",
+    "short": "An ensemble of attention CNNs on tissue images, 94.31% accuracy. With Hasnat Abdullah",
+    "tools": ["Python", "PyTorch", "OpenCV", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/oscc-attention-cnn-ensemble/",
+    "code": "https://github.com/Ishmam0Ahmed/oscc-attention-cnn-ensemble"
+  },
+  {
+    "id": "air-quality-forecast",
+    "name": "Air quality forecast",
+    "category": "ML",
+    "short": "24 hours of PM2.5 for eight cities, trained as the page loads",
+    "tools": ["JavaScript", "GitHub Actions"],
+    "demo": "https://ishmam0ahmed.github.io/bangladesh-air-quality-forecast/",
+    "code": "https://github.com/Ishmam0Ahmed/bangladesh-air-quality-forecast"
+  },
+  {
+    "id": "spelling-to-pronunciation",
+    "name": "Spelling to pronunciation",
+    "category": "NLP",
+    "short": "Five sequence models compared over 70 training runs",
+    "tools": ["Python", "PyTorch", "Transformers", "Jupyter"],
+    "demo": "https://ishmam0ahmed.github.io/g2p-cmudict-rnn-attention-transformer/",
+    "code": "https://github.com/Ishmam0Ahmed/g2p-cmudict-rnn-attention-transformer"
+  },
+  {
+    "id": "xpencex",
+    "name": "XpenceX",
+    "category": "Software",
+    "short": "Expense tracker with voice input and receipt scanning",
+    "tools": ["React", "TypeScript", "Firebase"],
+    "demo": "https://xpence-x-ai-powered-expense-tracker.vercel.app",
+    "code": "https://github.com/Ishmam0Ahmed/XpenceX-AI-Powered-Expense-Tracker"
+  },
+  {
+    "id": "ewu-library",
+    "name": "EWU library system",
+    "category": "Software",
+    "short": "Loans, reservations and fines, with three user roles",
+    "tools": ["PHP", "MySQL", "SQL", "WebAssembly"],
+    "demo": "https://ishmam0ahmed.github.io/EWU-Library-Management-System/",
+    "code": "https://github.com/Ishmam0Ahmed/EWU-Library-Management-System"
+  },
+  {
+    "id": "greentech-network",
+    "name": "GreenTech network",
+    "category": "Software",
+    "short": "A two-building company network you can trace packets through",
+    "tools": ["Cisco Packet Tracer"],
+    "demo": "https://ishmam0ahmed.github.io/Greentech-enterprise-network/",
+    "code": "https://github.com/Ishmam0Ahmed/Greentech-enterprise-network"
+  },
+  {
+    "id": "train-ticket",
+    "name": "Train ticket system",
+    "category": "Software",
+    "short": "C++ booking system built on lists, stacks and queues",
+    "tools": ["C++", "WebAssembly"],
+    "demo": "https://ishmam0ahmed.github.io/train-ticket-reservation-system/",
+    "code": "https://github.com/Ishmam0Ahmed/train-ticket-reservation-system"
+  }
+]

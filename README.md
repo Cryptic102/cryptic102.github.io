@@ -1,2 +1,175 @@
 # ishmam0ahmed.github.io
-Portfolio of Ishmam Ahmed: machine learning, NLP and data projects, each with a live demo and an honest baseline.
+
+The portfolio website of Ishmam Ahmed: <https://ishmam0ahmed.github.io>
+
+- **Repository name:** `ishmam0ahmed.github.io` (exactly this, in small letters)
+- **Visibility:** Public
+- **Description to paste:** Portfolio of Ishmam Ahmed: machine learning, NLP and data projects, each with a live demo and an honest baseline.
+- **Cost:** free. GitHub Pages hosts it.
+
+---
+
+## 1. Put it online
+
+The repository is set up to unpack a zip by itself, so you upload **one file**:
+
+1. Open <https://github.com/Ishmam0Ahmed/ishmam0ahmed.github.io/upload/main>.
+2. Drag `ishmam0ahmed.github.io.zip` into the page. Don't unzip it.
+3. Press **Commit changes**.
+4. Wait two minutes and open <https://ishmam0ahmed.github.io>.
+
+The **Actions** tab shows the progress. Green means it is live.
+
+A new version from Claude goes up the same way: upload the new zip. It replaces files with the same names, so tell Claude first if you have edited anything on GitHub since the last zip.
+
+<details>
+<summary>If the repository ever has to be made again from nothing</summary>
+
+1. On GitHub, press **+ → New repository**. Name it `ishmam0ahmed.github.io`, choose **Public**, turn on "Add a README", and create it.
+2. Press **Add file → Create new file**. Type `.github/workflows/deploy.yml` as the name, paste the text of that file from this folder, and commit. (On a Mac, press **Cmd + Shift + .** to see the hidden `.github` folder.)
+3. Open **Settings → Pages**. Under **Source**, choose **GitHub Actions**.
+4. Upload the zip as above.
+
+</details>
+
+---
+
+## 2. Update it later
+
+You never touch HTML. Everything you see on the site comes from the files in `data/` and `case-studies/`. Open a file on github.com, press the **pencil**, edit, and press **Commit changes**. The site updates itself in a minute or two.
+
+If you make a typing mistake, the Actions tab shows a red cross and a message with the file and line. **The live site stays as it was** until you fix it.
+
+### Add a skill
+
+Open `data/skills.json` and add the name, in quotes, with a comma between names:
+
+```json
+"skills": ["Python", "PyTorch", "Kubernetes"]
+```
+
+The number on each skill counts the projects that list it under `"tools"` with the same spelling.
+
+### Add a project
+
+Open `data/projects.json`. Copy this block, paste it after the last project's `}`, and put a comma between the two blocks:
+
+```json
+  {
+    "id": "my-new-app",
+    "name": "My new app",
+    "category": "Software",
+    "short": "One line that says what it does",
+    "tools": ["React", "TypeScript", "Docker"],
+    "demo": "https://ishmam0ahmed.github.io/my-new-app/",
+    "code": "https://github.com/Ishmam0Ahmed/my-new-app"
+  }
+```
+
+- `id`: small letters, digits and hyphens.
+- `category`: `ML`, `NLP`, `CV`, `Analytics` or `Software`.
+- Leave the whole `demo` line out if there is no demo.
+
+### Put a project in the top list, with the walking engineer
+
+Add these lines to that project:
+
+```json
+    "featured": true,
+    "summary": "Two sentences about the project.",
+    "image": "/assets/images/my-new-app.webp",
+    "imageAlt": "What the picture shows",
+    "metric": { "label": "Page load time (lower is better)", "before": "3.1 s", "beforeName": "first version", "after": "0.8 s", "scale": [4, 0] },
+```
+
+- Upload the picture (1280 × 800, WebP or PNG) to `assets/images/` first.
+- `scale` is the two ends of the line: **the worst value first, then the best**. For a score where higher is better, write `[0, 100]`.
+- To take a project out of the top list, delete its `"featured": true,` line. The order in the file is the order on the site.
+
+### Add a case study page
+
+Create `case-studies/<id>.md`, with the same id as the project. The page and its links appear by themselves.
+
+```markdown
+## Problem
+
+What was wrong, and for whom.
+
+## Approach
+
+1. First step.
+2. Second step.
+
+![What the picture shows](/assets/images/my-new-app-chart.webp)
+
+## What I learned
+
+**A short point.** One or two sentences.
+```
+
+Add `"results": [ ... ]` to the project (copy one from an existing project) to show the Result section.
+
+### Awards, studies, teaching, email, headline
+
+All in `data/profile.json`. New award: edit the `Awards` text.
+
+### Replace the CV or photo
+
+- CV: upload the new PDF to `assets/files/` with the same name, `Ishmam-Ahmed-CV.pdf`. **Check first that it has no CGPA on it.**
+- Photo: upload to `assets/images/` as `ishmam-ahmed.webp`, portrait shape (4:5).
+
+### Or ask Claude
+
+Send the project's GitHub link or your report and say "update my website with this". You get back the changed files to upload.
+
+---
+
+## 3. Your own domain (optional, later)
+
+1. Buy the domain. In **Settings → Pages → Custom domain**, type it and press Save. GitHub shows the DNS records to add at the shop where you bought it.
+2. When the check passes, turn on **Enforce HTTPS**.
+3. In `data/profile.json`, change `siteUrl` to the new address, with `https://` and no slash at the end.
+
+The old github.io address will forward to the new one.
+
+---
+
+## 4. See it on your computer first (optional)
+
+Needs only Python 3.9 or newer:
+
+```bash
+python3 build.py --serve
+```
+
+Open <http://localhost:8000>. The live Bangla typing box works only on the real site, because it loads the model from your Likhi project page.
+
+---
+
+## What is in here
+
+| Path | What it is |
+|---|---|
+| `data/projects.json` | Every project: text, links, tools, results |
+| `data/skills.json` | Skills, in groups |
+| `data/profile.json` | Name, headline, contact links, awards, studies, teaching |
+| `data/scorecard.json` | Points for "Score an applicant", from the credit risk project |
+| `case-studies/*.md` | One file for each case study page |
+| `assets/files/` | The CV as a PDF, without the CGPA |
+| `assets/images/`, `assets/og/` | Pictures; `og` holds the previews shown on Facebook and LinkedIn |
+| `assets/css/style.css` | Colours, type and layout, light and dark |
+| `assets/js/engineer.js` | The drawn engineer and his movements |
+| `assets/js/site.js` | Theme button, filters, skills, Likhi box, scorecard |
+| `assets/fonts/` | Anek Latin and Anek Bangla, with their open licence |
+| `build.py` | Turns all of this into web pages |
+| `.github/workflows/deploy.yml` | Tells GitHub to build and publish after each change |
+
+## Where the facts come from
+
+Project numbers come from the README of each project's repository. Studies, awards and teaching come from the CV. Screenshots are of the project demos.
+
+## After it is live
+
+- Put the link on LinkedIn (**Contact info → Website**), Facebook, your GitHub profile and your CV.
+- Facebook remembers old previews. If it shows a wrong picture, paste the link into <https://developers.facebook.com/tools/debug/> and press **Scrape Again**.
+- The email on the site is the university one. Before it closes after graduation, change `email` in `data/profile.json`.

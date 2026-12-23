@@ -1,0 +1,18 @@
+[
+  {
+    "group": "Modelling",
+    "skills": ["Python", "PyTorch", "LightGBM", "scikit-learn", "TensorFlow", "SHAP", "OpenCV", "Transformers", "RAG"]
+  },
+  {
+    "group": "Data and experiments",
+    "skills": ["SQL", "DuckDB", "pandas", "NumPy", "statsmodels", "SciPy", "A/B testing", "Jupyter"]
+  },
+  {
+    "group": "Shipping models",
+    "skills": ["FastAPI", "Docker", "MLflow", "GitHub Actions", "Prometheus", "Drift monitoring"]
+  },
+  {
+    "group": "Software",
+    "skills": ["JavaScript", "TypeScript", "React", "Firebase", "PHP", "MySQL", "C", "C++", "WebAssembly", "Linux", "Git", "Cisco Packet Tracer"]
+  }
+]

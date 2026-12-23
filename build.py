@@ -1,0 +1,467 @@
+"""Builds the website from data/, case-studies/ and assets/ into _site/.
+
+    python3 build.py            build
+    python3 build.py --serve    build, then open http://localhost:8000
+
+Needs only Python 3.9 or newer, no packages. GitHub runs it for you after every
+change (see .github/workflows/deploy.yml). If a data file has a mistake, the
+build stops with a message that says where, and the live site stays as it was.
+"""
+import html
+import json
+import re
+import shutil
+import sys
+from datetime import date
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OUT = ROOT / "_site"
+CATEGORIES = ["ML", "NLP", "CV", "Analytics", "Software"]
+
+
+class DataError(Exception):
+    pass
+
+
+def load(name):
+    path = ROOT / "data" / name
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as e:
+        raise DataError(
+            f"data/{name}, line {e.lineno}: {e.msg}. "
+            "Look at that line and the one above it for a missing comma, a missing quote, "
+            "or an extra comma before a closing bracket."
+        )
+
+
+def esc(s):
+    return html.escape(str(s), quote=True)
+
+
+# ---------------------------------------------------------------- checking
+
+def number(text):
+    m = re.search(r"-?\d[\d,]*\.?\d*", str(text))
+    if not m:
+        raise DataError(f'"{text}" needs a number in it')
+    return float(m.group().replace(",", ""))
+
+
+def check(projects, skills, profile):
+    seen = set()
+    for i, p in enumerate(projects, 1):
+        who = f'data/projects.json, project {i} ("{p.get("name", "no name")}")'
+        for key in ("id", "name", "category", "short", "code"):
+            if not p.get(key):
+                raise DataError(f'{who}: "{key}" is missing')
+        if not re.fullmatch(r"[a-z0-9-]+", p["id"]):
+            raise DataError(f'{who}: "id" may hold only small letters, digits and hyphens')
+        if p["id"] in seen:
+            raise DataError(f'{who}: another project already uses the id "{p["id"]}"')
+        seen.add(p["id"])
+        if p["category"] not in CATEGORIES:
+            raise DataError(f'{who}: "category" must be one of {", ".join(CATEGORIES)}')
+        if p.get("featured"):
+            for key in ("summary", "metric"):
+                if not p.get(key):
+                    raise DataError(f'{who}: a featured project needs "{key}"')
+        for m in ([p["metric"]] if p.get("metric") else []) + p.get("results", []):
+            for key in ("label", "before", "after", "scale"):
+                if key not in m:
+                    raise DataError(f'{who}: a metric or result has no "{key}"')
+            if len(m["scale"]) != 2 or m["scale"][0] == m["scale"][1]:
+                raise DataError(f'{who}: "scale" needs two different numbers, worst first, then best')
+        if p.get("image") and not (ROOT / p["image"].lstrip("/")).exists():
+            raise DataError(f'{who}: the image {p["image"]} is not in the repository')
+    for key in ("resume", "photo"):
+        if profile.get(key) and not (ROOT / profile[key].lstrip("/")).exists():
+            raise DataError(f'data/profile.json: the file {profile[key]} is not in the repository')
+
+
+# ---------------------------------------------------------------- small Markdown
+
+def inline(s):
+    s = esc(s)
+    s = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"\*(.+?)\*", r"<em>\1</em>", s)
+    return s
+
+
+def image_size(src):
+    """Width and height of a local WebP or PNG, so the page doesn't jump while loading."""
+    f = ROOT / src.lstrip("/")
+    if not f.exists():
+        raise DataError(f"the image {src} is not in the repository")
+    b = f.read_bytes()[:32]
+    if b[:8] == b"\x89PNG\r\n\x1a\n":
+        return int.from_bytes(b[16:20], "big"), int.from_bytes(b[20:24], "big")
+    if b[8:16] == b"WEBPVP8 ":
+        return int.from_bytes(b[26:28], "little") & 0x3FFF, int.from_bytes(b[28:30], "little") & 0x3FFF
+    if b[8:16] == b"WEBPVP8L":
+        n = int.from_bytes(b[21:25], "little")
+        return (n & 0x3FFF) + 1, ((n >> 14) & 0x3FFF) + 1
+    if b[8:16] == b"WEBPVP8X":
+        return int.from_bytes(b[24:27], "little") + 1, int.from_bytes(b[27:30], "little") + 1
+    return None
+
+
+def img(src, alt, cls="", lazy=True):
+    size = image_size(src)
+    dims = f' width="{size[0]}" height="{size[1]}"' if size else ""
+    return f'<img src="{esc(src)}" alt="{esc(alt)}"{dims}{f" class={chr(34)}{cls}{chr(34)}" if cls else ""}{" loading=lazy" if lazy else ""} decoding="async">'
+
+
+def markdown(text):
+    """Sections (## Heading) with paragraphs, lists, links, bold, italics and images."""
+    sections = []
+    for part in re.split(r"^## ", text, flags=re.M)[1:]:
+        head, _, body = part.partition("\n")
+        out = []
+        figures = []
+        for block in re.split(r"\n\s*\n", body.strip()):
+            block = block.strip()
+            if not block:
+                continue
+            m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", block)
+            if m:
+                figures.append(f"<figure>{img(m[2], m[1])}</figure>")
+            elif re.match(r"\d+\. ", block):
+                items = re.split(r"\n?^\d+\. ", block, flags=re.M)[1:]
+                out.append("<ol>" + "".join(f"<li>{inline(x.strip())}</li>" for x in items) + "</ol>")
+            elif re.match(r"[-*] ", block):
+                items = re.split(r"\n?^[-*] ", block, flags=re.M)[1:]
+                out.append("<ul>" + "".join(f"<li>{inline(x.strip())}</li>" for x in items) + "</ul>")
+            else:
+                out.append(f"<p>{inline(' '.join(block.split()))}</p>")
+        sections.append((head.strip(), "\n".join(out), "\n".join(figures)))
+    return sections
+
+
+# ---------------------------------------------------------------- pieces
+
+def plot(m, names=None, small=False):
+    lo, hi = m["scale"]
+    a, b = ((number(m[k]) - lo) / (hi - lo) * 100 for k in ("before", "after"))
+    for v in (a, b):
+        if not -0.01 <= v <= 100.01:
+            raise DataError(f'"{m["label"]}": {m["before"]} or {m["after"]} is outside the scale {m["scale"]}')
+    base = m.get("beforeName") or (names[0] if names else "before")
+    alt = f'{m["label"]}: {m["after"]}, against {m["before"]} ({base})'
+    left, width = min(a, b), abs(b - a)
+    name = "" if small else f' {esc(m.get("beforeName", ""))}'
+    return f'''<div class="plot{" small" if small else ""}">
+<p class="plot-label">{esc(m["label"])}</p>
+<div class="stage" role="img" aria-label="{esc(alt)}" data-a="{a:.2f}" data-b="{b:.2f}" style="--a:{a:.2f}%;--b:{b:.2f}%;--l:{left:.2f}%;--w:{width:.2f}%">
+<span class="axis"></span><span class="trail"></span><span class="ring"></span><span class="dot"></span>
+<span class="sign">{esc(m["after"])}</span>
+<span class="base"><b>{esc(m["before"])}</b>{name}</span>
+</div>
+</div>'''
+
+
+def head(profile, title, description, path, og, extra=""):
+    site = profile["siteUrl"].rstrip("/")
+    og_file = f"/assets/og/{og}.png"
+    if not (ROOT / og_file.lstrip("/")).exists():
+        og_file = "/assets/og/home.png"
+    return f'''<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{esc(title)}</title>
+<meta name="description" content="{esc(description)}">
+<link rel="canonical" href="{site}{path}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{esc(profile["name"])}">
+<meta property="og:title" content="{esc(title)}">
+<meta property="og:description" content="{esc(description)}">
+<meta property="og:url" content="{site}{path}">
+<meta property="og:image" content="{site}{og_file}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#F3F7F4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D2620" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/css/style.css">
+<script>(function(d){{d.classList.add("js");try{{var t=localStorage.getItem("theme");if(t)d.dataset.theme=t}}catch(e){{}}}})(document.documentElement)</script>
+<script type="module" src="/assets/js/site.js"></script>
+{extra}</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+'''
+
+
+def nav(profile, home):
+    p = "" if home else "/"
+    who = "" if home else f'<a class="who" href="/">{esc(profile["name"])}</a>'
+    return f'''<header class="top wrap">
+<nav aria-label="Main">{who}<a href="{p}#projects">Projects</a><a href="{p}#skills">Skills</a><a href="{p}#about">About</a><a href="{p}#contact">Contact</a></nav>
+<button type="button" class="theme" hidden>Dark</button>
+</header>
+'''
+
+
+def contact(profile):
+    return f'''<footer id="contact" class="contact wrap">
+<h2 class="onrule">Let’s talk</h2>
+<div class="rule"><span class="sitter" aria-hidden="true"></span></div>
+<ul class="links">
+<li><a href="mailto:{esc(profile["email"])}">Email me</a></li>
+<li><a href="{esc(profile["linkedin"])}">LinkedIn</a></li>
+<li><a href="{esc(profile["github"])}">GitHub</a></li>
+<li><a href="{esc(profile["resume"])}">Resume (PDF)</a></li>
+</ul>
+<p class="email">{esc(profile["email"])}</p>
+</footer>
+</body>
+</html>
+'''
+
+
+def study_url(p):
+    return f'/projects/{p["id"]}/' if (ROOT / "case-studies" / f'{p["id"]}.md').exists() else None
+
+
+def links(p, study=True):
+    out = []
+    name = esc(p["name"])
+    if study and study_url(p):
+        out.append(f'<a href="{study_url(p)}">Case study<span class="vh"> of {name}</span></a>')
+    if p.get("demo"):
+        out.append(f'<a href="{esc(p["demo"])}">Live demo<span class="vh"> of {name}</span></a>')
+    out.append(f'<a href="{esc(p["code"])}">Code<span class="vh"> of {name}</span></a>')
+    return "".join(out)
+
+
+# ---------------------------------------------------------------- pages
+
+def home(profile, skills, projects):
+    person = {
+        "@context": "https://schema.org", "@type": "Person", "name": profile["name"],
+        "alternateName": profile.get("nameBangla"), "url": profile["siteUrl"],
+        "image": profile["siteUrl"] + profile["photo"], "description": profile["seoDescription"],
+        "sameAs": [profile["linkedin"], profile["github"]],
+        "alumniOf": {"@type": "CollegeOrUniversity", "name": "East West University"},
+        "knowsAbout": [s for g in skills for s in g["skills"]][:20],
+    }
+    ld = '<script type="application/ld+json">' + json.dumps(person, ensure_ascii=False).replace("</", "<\\/") + "</script>\n"
+    featured = [p for p in projects if p.get("featured")]
+    words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"]
+    count = words[len(featured)] if len(featured) < len(words) else str(len(featured))
+
+    rows = []
+    for p in featured:
+        target = study_url(p) or p.get("demo") or p["code"]
+        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "")}</a>' if p.get("image") else ""
+        rows.append(f'''<article class="feature">
+{shot}
+<div>
+<h3>{esc(p["name"])}</h3>
+<p class="soft">{esc(p["summary"])}</p>
+{plot(p["metric"])}
+<p class="acts">{links(p)}</p>
+</div>
+</article>''')
+
+    listing = []
+    for p in projects:
+        title = esc(p["name"])
+        if study_url(p):
+            title = f'<a href="{study_url(p)}">{title}</a>'
+        listing.append(f'''<li data-cat="{esc(p["category"])}" id="p-{p["id"]}">
+<h3>{title}</h3>
+<p class="soft">{esc(p["short"])}</p>
+<p class="acts">{links(p, study=False)}</p>
+</li>''')
+    used = [c for c in CATEGORIES if any(p["category"] == c for p in projects)]
+    chips = "".join(f'<button type="button" data-filter="{c}" aria-pressed="{"true" if c == "All" else "false"}">{c}</button>' for c in ["All"] + used)
+
+    groups = []
+    for g in skills:
+        tags = []
+        for s in g["skills"]:
+            where = [p for p in projects if s in p.get("tools", [])]
+            if where:
+                data = esc(json.dumps([[p["name"], study_url(p) or p.get("demo") or p["code"]] for p in where], ensure_ascii=False))
+                tags.append(f'<li><button type="button" class="tag" aria-expanded="false" data-where="{data}">{esc(s)}<span class="vh">, used in </span><span class="n">{len(where)}</span><span class="vh"> projects</span></button></li>')
+            else:
+                tags.append(f'<li><span class="tag plain">{esc(s)}</span></li>')
+        groups.append(f'<div class="skillgroup"><h3>{esc(g["group"])}</h3><ul class="tags">{"".join(tags)}</ul><p class="where" aria-live="polite"></p></div>')
+
+    about = "".join(f'<div><h3>{esc(a["title"])}</h3><p class="soft">{esc(a["text"])}</p></div>' for a in profile["about"])
+    first, _, last = profile["name"].partition(" ")
+    likhi = next((p for p in projects if p["id"] == "likhi"), None)
+    typing = "" if not likhi else f'''
+<section class="wrap typing" aria-labelledby="try">
+<h2 id="try">Type Bangla in English letters</h2>
+<p class="soft">This is Likhi, one of the models above, running in your browser. Change the sentence and it loads (5.6 MB). Nothing you type leaves your device.</p>
+<label class="vh" for="banglish">Bangla written in English letters</label>
+<input id="banglish" type="text" value="ami apnader shathe kaj korte chai" maxlength="120" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="rule thin"></div>
+<p class="out" lang="bn" id="bangla" aria-live="polite">আমি আপনাদের সাথে কাজ করতে চাই</p>
+<p class="soft status" id="likhi-status" role="status">It says: I want to work with you.</p>
+</section>'''
+
+    return head(profile, profile["seoTitle"], profile["seoDescription"], "/", "home", ld) + nav(profile, True) + f'''<main id="main">
+<section class="hero wrap">
+<h1 class="onrule">{esc(first)} <span class="br"></span>{esc(last)}</h1>
+<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer holding a laptop. Press to see what else he works with." hidden></button></div>
+<p class="bangla" lang="bn">{esc(profile["nameBangla"])}</p>
+<div class="intro">
+<p class="say">{esc(profile["headline"])}</p>
+<div>
+<p class="soft">{esc(profile["intro"])}</p>
+<p class="cta"><a class="btn main" href="#projects">See projects</a><a class="btn" href="{esc(profile["resume"])}" download>Download resume</a><a class="plainlink" href="#contact">Contact me</a></p>
+</div>
+</div>
+</section>
+
+<section id="projects" class="wrap block">
+<h2 class="big">{count} projects, and what they had to beat</h2>
+<p class="key soft"><span><i class="k-ring"></i>the baseline</span><span><i class="k-dot"></i>my result</span><span>Further right is better. Each line has its own scale.</span></p>
+<div class="features">
+{chr(10).join(rows)}
+</div>
+</section>
+{typing}
+
+<section class="wrap block" aria-labelledby="all">
+<h2 id="all">Everything I’ve built</h2>
+<div class="filters" role="group" aria-label="Filter projects">{chips}</div>
+<ul class="all">
+{chr(10).join(listing)}
+</ul>
+</section>
+
+<section id="skills" class="wrap block">
+<h2>What I work with</h2>
+<p class="soft lead">Press a skill to see the projects that use it.</p>
+{chr(10).join(groups)}
+</section>
+
+<section id="about" class="wrap block about">
+{img(profile["photo"], profile["photoAlt"], "photo")}
+<div>
+<h2>Studying, teaching, researching</h2>
+<div class="facts">{about}</div>
+</div>
+</section>
+</main>
+''' + contact(profile)
+
+
+def scorecard_widget():
+    data = load("scorecard.json")
+    sliders = "".join(
+        f'<div class="slider"><label for="s{i}">{esc(f["name"])}</label><output for="s{i}">{esc(f["bins"][f["start"]]["t"])}</output>'
+        f'<input id="s{i}" type="range" min="0" max="{len(f["bins"]) - 1}" step="1" value="{f["start"]}"></div>'
+        for i, f in enumerate(data["features"]))
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    return f'''<section class="widget" aria-labelledby="score">
+<h2 id="score">Score an applicant</h2>
+<div>
+<p>These are the real points from the project’s scorecard. Four of its twelve lines are here; the other eight stay at a typical applicant’s value.</p>
+<div class="stage moving" id="score-stage" aria-hidden="true"><span class="axis"></span><span class="trail"></span><span class="ring"></span><span class="dot"></span><span class="sign">585</span><span class="base"><b>538</b> cut-off</span></div>
+<p class="verdict" id="verdict" role="status"></p>
+<div class="sliders">{sliders}</div>
+</div>
+<script type="application/json" id="scorecard">{blob}</script>
+</section>'''
+
+
+def study(profile, p, projects):
+    text = (ROOT / "case-studies" / f'{p["id"]}.md').read_text(encoding="utf-8")
+    parts = []
+    names = p.get("resultNames", ["before", "after"])
+    result = ""
+    if p.get("results"):
+        rows = "".join(plot(r, names, small=True) for r in p["results"])
+        result = f'''<section class="result"><div class="part"><h2>Result</h2>
+<p class="key soft"><span><i class="k-ring"></i>{esc(names[0])}</span><span><i class="k-dot"></i>{esc(names[1])}</span><span>Further right is better.</span></p></div>
+<div class="rows">{rows}</div></section>'''
+    widget = scorecard_widget() if p.get("widget") == "scorecard" else ""
+    placed = False
+    for title, body, figures in markdown(text):
+        if title.lower().startswith("what i learned") and not placed:
+            parts.append(result + widget)
+            placed = True
+        parts.append(f'<section class="part"><h2>{esc(title)}</h2><div class="prose">{body}</div></section>{figures}')
+    if not placed:
+        parts.append(result + widget)
+    studies = [q for q in projects if study_url(q)]
+    nxt = studies[(studies.index(p) + 1) % len(studies)]
+    bangla = f'<p class="bangla" lang="bn">{esc(p["nameBangla"])}</p>' if p.get("nameBangla") else ""
+    demo = f'<a class="btn main" href="{esc(p["demo"])}">Open live demo</a>' if p.get("demo") else ""
+    summary = p.get("summary", p["short"])
+    longname = " long" if len(p["name"]) > 12 else ""
+    more = f'<p class="next">Next case study: <a href="{study_url(nxt)}">{esc(nxt["name"])}</a></p>' if nxt is not p else ""
+    tools = f'<p class="soft tools">Built with {esc(", ".join(p["tools"]))}.</p>' if p.get("tools") else ""
+    shot = img(p["image"], p.get("imageAlt", ""), "wide", lazy=False) if p.get("image") else ""
+    return head(profile, f'{p["name"]}, a project by {profile["name"]}', summary, study_url(p), p["id"]) + nav(profile, False) + f'''<main id="main" class="wrap study">
+<h1 class="onrule{longname}">{esc(p["name"])}</h1>
+<div class="rule"></div>
+{bangla}
+<div class="intro">
+<p class="say">{esc(summary)}</p>
+<div><p class="cta">{demo}<a class="btn" href="{esc(p["code"])}">Read the code</a></p>{tools}</div>
+</div>
+{shot}
+{chr(10).join(parts)}
+{more}
+</main>
+''' + contact(profile)
+
+
+def missing(profile):
+    return head(profile, "Page not found", "This page doesn’t exist.", "/404.html", "home", '<meta name="robots" content="noindex">\n') + nav(profile, False) + '''<main id="main" class="wrap study">
+<h1 class="onrule">Not here</h1>
+<div class="rule"></div>
+<div class="intro"><p class="say">There’s no page at this address.</p><div><p class="cta"><a class="btn main" href="/">Go to the home page</a></p></div></div>
+</main>
+''' + contact(profile)
+
+
+def build():
+    profile, skills, projects = load("profile.json"), load("skills.json"), load("projects.json")
+    check(projects, skills, profile)
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    shutil.copytree(ROOT / "assets", OUT / "assets")
+    (OUT / "index.html").write_text(home(profile, skills, projects), encoding="utf-8")
+    (OUT / "404.html").write_text(missing(profile), encoding="utf-8")
+    urls = ["/"]
+    for p in projects:
+        url = study_url(p)
+        if url:
+            d = OUT / url.strip("/")
+            d.mkdir(parents=True)
+            (d / "index.html").write_text(study(profile, p, projects), encoding="utf-8")
+            urls.append(url)
+    site = profile["siteUrl"].rstrip("/")
+    today = date.today().isoformat()
+    (OUT / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{site}{u}</loc><lastmod>{today}</lastmod></url>\n" for u in urls) + "</urlset>\n", encoding="utf-8")
+    (OUT / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {site}/sitemap.xml\n", encoding="utf-8")
+    print(f"Built {len(urls)} pages and {len(projects)} projects into _site/")
+
+
+if __name__ == "__main__":
+    try:
+        build()
+    except DataError as e:
+        sys.exit(f"\nThe site was not built.\n{e}\n")
+    if "--serve" in sys.argv:
+        import functools
+        import http.server
+        handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(OUT))
+        print("Open http://localhost:8000 (press Ctrl+C to stop)")
+        http.server.ThreadingHTTPServer(("127.0.0.1", 8000), handler).serve_forever()
