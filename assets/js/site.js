@@ -9,8 +9,8 @@ const themeButton = $(".theme");
 const systemDark = matchMedia("(prefers-color-scheme: dark)");
 const isDark = () => (root.dataset.theme ? root.dataset.theme === "dark" : systemDark.matches);
 const label = () => {
-  themeButton.textContent = isDark() ? "Light" : "Dark";
-  themeButton.setAttribute("aria-label", isDark() ? "Light mode" : "Dark mode");
+  themeButton.textContent = isDark() ? "Paper" : "Blueprint";
+  themeButton.setAttribute("aria-label", isDark() ? "Paper, the light theme" : "Blueprint, the dark theme");
 };
 themeButton.hidden = false;
 label();
@@ -139,9 +139,9 @@ if (term) {
       hero.scrollIntoView({ block: "center", behavior: calm.matches ? "auto" : "smooth" });
       setTimeout(jump, 700);
     }],
-    theme: ["switch between light and dark", () => {
+    theme: ["switch between paper and blueprint", () => {
       themeButton.click();
-      print(`The ${isDark() ? "dark" : "light"} theme is on.`);
+      print(isDark() ? "You’re on the blueprint." : "Back on paper.");
     }],
     clear: ["empty the screen", () => screen.replaceChildren()],
   };

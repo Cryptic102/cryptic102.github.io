@@ -120,6 +120,7 @@ def img(src, alt, cls="", lazy=True, sizes=""):
 def markdown(text):
     """Sections (## Heading) with paragraphs, lists, links, bold, italics and images."""
     sections = []
+    fig = 1  # Fig. 1 is the picture at the top
     for part in re.split(r"^## ", text, flags=re.M)[1:]:
         head, _, body = part.partition("\n")
         out = []
@@ -130,7 +131,8 @@ def markdown(text):
                 continue
             m = re.fullmatch(r"!\[([^\]]*)\]\(([^)]+)\)", block)
             if m:
-                figures.append(f"<figure>{img(m[2], m[1])}</figure>")
+                fig += 1
+                figures.append(f'<figure>{img(m[2], "")}<figcaption><b>Fig. {fig}</b> {inline(m[1])}.</figcaption></figure>')
             elif re.match(r"\d+\. ", block):
                 items = re.split(r"\n?^\d+\. ", block, flags=re.M)[1:]
                 out.append("<ol>" + "".join(f"<li>{inline(x.strip())}</li>" for x in items) + "</ol>")
@@ -165,6 +167,32 @@ def plot(m, names=None, small=False):
 </div>'''
 
 
+def sheets(projects):
+    """Every page is a numbered sheet: the home page is 1, then the projects in order."""
+    return [None] + [p for p in projects if study_url(p)]
+
+
+def balloon(p, projects):
+    s = sheets(projects)
+    return f'<span class="balloon">{s.index(p) + 1}</span>' if p in s else ""
+
+
+def title_block(profile, projects, p=None):
+    """The box in the corner of an engineering drawing."""
+    s = sheets(projects)
+    n = s.index(p) if p in s else 0
+    nxt = s[(n + 1) % len(s)]
+    after = f'<a href="{study_url(nxt)}">{esc(nxt["name"])}</a>' if nxt else '<a href="/">Home</a>'
+    today = date.today()
+    cells = [("Drawn by", esc(profile["name"])), ("Title", esc(p["name"]) if p else "Portfolio"), ("Sheet", f"{n + 1} of {len(s)}"),
+             ("Revised", f"{today.day} {today:%B %Y}"), ("Next sheet", after)]
+    return '<dl class="titleblock">' + "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in cells) + "</dl>"
+
+
+SHEET = ('<div class="sheet" aria-hidden="true"><div class="cols">' + "".join(f"<i>{n}</i>" for n in range(1, 9))
+         + '</div><div class="zones">' + "".join(f"<i>{c}</i>" for c in "ABCDEFGHJKLMNPQRSTUVWXYZ") + "</div></div>")
+
+
 def head(profile, title, description, path, og, extra=""):
     site = profile["siteUrl"].rstrip("/")
     og_file = f"/assets/og/{og}.png"
@@ -188,7 +216,7 @@ def head(profile, title, description, path, og, extra=""):
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#F3F7F4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0D2620" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0C2C50" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/assets/images/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/images/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -198,6 +226,7 @@ def head(profile, title, description, path, og, extra=""):
 {extra}</head>
 <body>
 <a class="skip" href="#main">Skip to the content</a>
+{SHEET}
 '''
 
 
@@ -205,13 +234,13 @@ def nav(profile, home):
     p = "" if home else "/"
     who = "" if home else f'<a class="who" href="/">{esc(profile["name"])}</a>'
     return f'''<header class="top wrap">
-<nav aria-label="Main">{who}<a href="{p}#projects">Projects</a><a href="{p}#skills">Skills</a><a href="{p}#experience">Experience</a><a class="wide-only" href="{p}#about">About</a><a href="{p}#contact">Contact</a></nav>
-<button type="button" class="theme" hidden>Dark</button>
+<nav aria-label="Main">{who}<a class="wide-only" href="{p}#about">About</a><a href="{p}#projects">Projects</a><a href="{p}#skills">Skills</a><a href="{p}#experience">Experience</a><a href="{p}#contact">Contact</a></nav>
+<button type="button" class="theme" hidden>Blueprint</button>
 </header>
 '''
 
 
-def contact(profile):
+def contact(profile, projects, p=None):
     return f'''<footer id="contact" class="contact wrap">
 <h2 class="onrule">Let’s talk</h2>
 <div class="rule"><span class="sitter" aria-hidden="true"></span></div>
@@ -222,6 +251,7 @@ def contact(profile):
 <li><a href="{esc(profile["resume"])}">Resume (PDF)</a></li>
 </ul>
 <p class="email"><span id="address">{esc(profile["email"])}</span> <button type="button" class="copy" hidden>Copy address</button></p>
+{title_block(profile, projects, p)}
 </footer>
 </body>
 </html>
@@ -283,7 +313,7 @@ def experience(profile):
 <h2>Teaching, and a camera</h2>
 <ul class="jobs">{rows}</ul>
 </div>
-<div class="studio"><button type="button" class="photographer" aria-label="Engineer with Ishmam’s face, holding a camera. Press to take a picture." hidden></button><div class="rule"></div></div>
+<div class="studio"><button type="button" class="photographer" aria-label="Engineer holding a camera. Press to take a picture." hidden></button><div class="rule"></div></div>
 </section>'''
 
 
@@ -329,7 +359,7 @@ def home(profile, skills, projects):
     rows = []
     for p in featured:
         target = study_url(p) or p.get("demo") or p["code"]
-        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "", sizes="(max-width: 900px) 92vw, 540px")}</a>' if p.get("image") else ""
+        shot = f'<a class="shot" href="{esc(target)}" tabindex="-1" aria-hidden="true">{img(p["image"], "", sizes="(max-width: 900px) 92vw, 540px")}{balloon(p, projects)}</a>' if p.get("image") else ""
         rows.append(f'''<article class="feature">
 {shot}
 <div>
@@ -351,7 +381,7 @@ def home(profile, skills, projects):
         picture = img(thumb, "") if thumb else f'<span class="noimg">{esc(p["name"])}</span>'
         target = study_url(p) or p.get("demo") or p["code"]
         listing.append(f'''<li data-cat="{esc(p["category"])}" id="p-{p["id"]}">
-<a class="thumb" href="{esc(target)}" tabindex="-1" aria-hidden="true">{picture}</a>
+<a class="thumb" href="{esc(target)}" tabindex="-1" aria-hidden="true">{picture}{balloon(p, projects)}</a>
 <div>
 <h3>{title}</h3>
 <p class="soft">{esc(p["short"])}</p>
@@ -390,7 +420,7 @@ def home(profile, skills, projects):
     return head(profile, profile["seoTitle"], profile["seoDescription"], "/", "home", ld) + nav(profile, True) + f'''<main id="main">
 <section class="hero wrap">
 <h1 class="onrule">{esc(first)} <span class="br"></span>{esc(last)}</h1>
-<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer with Ishmam’s face, holding a laptop. Press to make him jump." hidden></button></div>
+<div class="rule"><button type="button" class="engineer" id="engineer" aria-label="Engineer holding a laptop. Press to make him jump." hidden></button><span class="dimension" aria-hidden="true"><i>not to scale</i></span></div>
 <p class="bangla" lang="bn">{esc(profile["nameBangla"])}</p>
 <div class="intro">
 <p class="say">{esc(profile["headline"])}</p>
@@ -398,6 +428,14 @@ def home(profile, skills, projects):
 <p class="soft">{esc(profile["intro"])}</p>
 <p class="cta"><a class="btn main" href="#projects">See projects</a><a class="btn" href="{esc(profile["resume"])}" download>Download resume</a><a class="plainlink" href="#contact">Contact me</a></p>
 </div>
+</div>
+</section>
+
+<section id="about" class="wrap block about">
+{img(profile["photo"], profile["photoAlt"], "photo", lazy=False)}
+<div>
+<h2>Studying and researching</h2>
+<div class="facts">{about}</div>
 </div>
 </section>
 
@@ -427,16 +465,8 @@ def home(profile, skills, projects):
 </section>
 {terminal(profile, skills, projects)}
 {experience(profile)}
-
-<section id="about" class="wrap block about">
-{img(profile["photo"], profile["photoAlt"], "photo")}
-<div>
-<h2>Studying and researching</h2>
-<div class="facts">{about}</div>
-</div>
-</section>
 </main>
-''' + contact(profile)
+''' + contact(profile, projects)
 
 
 def scorecard_widget():
@@ -485,7 +515,8 @@ def study(profile, p, projects):
     longname = " long" if len(p["name"]) > 12 else ""
     more = f'<p class="next">Next case study: <a href="{study_url(nxt)}">{esc(nxt["name"])}</a></p>' if nxt is not p else ""
     tools = f'<p class="soft tools">Built with {esc(", ".join(p["tools"]))}.</p>' if p.get("tools") else ""
-    shot = img(p["image"], p.get("imageAlt", ""), "wide", lazy=False, sizes="(max-width: 1360px) 92vw, 1200px") if p.get("image") else ""
+    shot = (f'<figure class="wide">{img(p["image"], "", lazy=False, sizes="(max-width: 1360px) 92vw, 1200px")}'
+            f'<figcaption><b>Fig. 1</b> {esc(p.get("imageAlt", p["name"]))}.</figcaption></figure>') if p.get("image") else ""
     return head(profile, f'{p["name"]}, a project by {profile["name"]}', summary, study_url(p), p["id"]) + nav(profile, False) + f'''<main id="main" class="wrap study">
 <h1 class="onrule{longname}">{esc(p["name"])}</h1>
 <div class="rule"></div>
@@ -498,16 +529,16 @@ def study(profile, p, projects):
 {chr(10).join(parts)}
 {more}
 </main>
-''' + contact(profile)
+''' + contact(profile, projects, p)
 
 
-def missing(profile):
+def missing(profile, projects):
     return head(profile, "Page not found", "This page doesn’t exist.", "/404.html", "home", '<meta name="robots" content="noindex">\n') + nav(profile, False) + '''<main id="main" class="wrap study">
 <h1 class="onrule">Not here</h1>
 <div class="rule"></div>
 <div class="intro"><p class="say">There’s no page at this address.</p><div><p class="cta"><a class="btn main" href="/">Go to the home page</a></p></div></div>
 </main>
-''' + contact(profile)
+''' + contact(profile, projects)
 
 
 def build():
@@ -518,7 +549,7 @@ def build():
     OUT.mkdir()
     shutil.copytree(ROOT / "assets", OUT / "assets")
     (OUT / "index.html").write_text(home(profile, skills, projects), encoding="utf-8")
-    (OUT / "404.html").write_text(missing(profile), encoding="utf-8")
+    (OUT / "404.html").write_text(missing(profile, projects), encoding="utf-8")
     urls = ["/"]
     for p in projects:
         url = study_url(p)

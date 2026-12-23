@@ -18,6 +18,8 @@ The repository is set up to unpack a zip by itself, so you upload **one file**:
 3. Press **Commit changes**.
 4. Wait two minutes and open <https://ishmam0ahmed.github.io>.
 
+(You can delete `assets/images/ishmam-head.webp` on GitHub. It was the photo face and nothing uses it now.)
+
 The **Actions** tab shows the progress. Green means it is live.
 
 A new version from Claude goes up the same way: upload the new zip. It replaces files with the same names, so tell Claude first if you have edited anything on GitHub since the last zip.
@@ -128,9 +130,13 @@ Add the filter to the address: <https://ishmam0ahmed.github.io/#software> for so
 
 All in `data/profile.json`. New award: edit the `Awards` text.
 
-### Change the face on the engineer
+### The drawing sheet
 
-Upload a cut-out of your head to `assets/images/` as `ishmam-head.webp`: transparent background, 204 × 300 pixels, no neck. Claude can make one from any clear photo.
+Every page is a numbered sheet with a title block at the bottom. The numbers, the "Revised" date and the "Next sheet" link fill themselves in, in the order of `data/projects.json`. Dark mode is the blueprint.
+
+### Change the engineer's colours
+
+Open `assets/css/style.css`. The first lines hold `--skin`, `--hair`, `--beard`, `--suit` and `--shirt`.
 
 ### Replace the CV or photo
 
@@ -178,8 +184,8 @@ Open <http://localhost:8000>. The live Bangla typing box works only on the real 
 | `assets/files/` | The Data Scientist / AI-ML resume as a PDF, without the CGPA |
 | `assets/thumbs/` | Small picture for each project in "Everything I've built" |
 | `assets/images/`, `assets/og/` | Pictures (`-800` is the smaller copy for phones); `og` holds the previews shown on Facebook and LinkedIn |
-| `assets/css/style.css` | Colours, type and layout, light and dark |
-| `assets/js/engineer.js` | The engineer with your face, and his movements |
+| `assets/css/style.css` | Colours, type, sheet frame and layout, for paper (light) and blueprint (dark) |
+| `assets/js/engineer.js` | The drawn engineer and his movements |
 | `assets/js/site.js` | Theme button, build line, terminal, filters, skills, Likhi box, scorecard |
 | `assets/fonts/` | Anek Latin and Anek Bangla, with their open licence |
 | `build.py` | Turns all of this into web pages |
